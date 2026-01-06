@@ -1,0 +1,166 @@
+---
+title: "How Document Verification Works"
+excerpt: "Understand Doculet's verification process and how we ensure document authenticity."
+category: "Verification"
+lastUpdated: "2026-01-01"
+order: 1
+---
+
+Doculet uses multiple verification methods to ensure the authenticity of your documents. This guide explains our verification process in detail.
+
+## Overview
+
+Our verification process combines:
+
+1. **Direct API Verification**: For bank statements and official records
+2. **AI-Powered Analysis**: For detecting tampering and fraud
+3. **Identity Cross-Reference**: Matching documents with verified identities
+
+## Bank Statement Verification
+
+Bank statements are verified through direct API connections with Nigerian banks.
+
+### How It Works
+
+<Steps>
+  <Step title="Secure Connection">
+    You authorize a read-only connection to your bank account using secure OAuth protocols. We never store your banking credentials.
+  </Step>
+
+  <Step title="Data Retrieval">
+    We retrieve your account information and transaction history directly from the bank's systems.
+  </Step>
+
+  <Step title="Verification">
+    The retrieved data is matched against your uploaded statement to confirm authenticity.
+  </Step>
+
+  <Step title="Certificate Generation">
+    A tamper-proof verification certificate is generated with a unique verification code.
+  </Step>
+</Steps>
+
+### Supported Banks
+
+We support direct API verification with major Nigerian banks including:
+
+- Access Bank
+- GTBank
+- First Bank
+- UBA
+- Zenith Bank
+- Fidelity Bank
+- And more...
+
+<Callout variant="info">
+If your bank isn't listed, you can still upload your statement for AI-powered verification.
+</Callout>
+
+## AI-Powered Verification
+
+For documents without direct API verification, our AI system analyzes multiple factors.
+
+### What We Check
+
+| Factor | Description |
+|--------|-------------|
+| **Document Authenticity** | Verifying the document format matches official standards |
+| **Pixel Analysis** | Detecting digital manipulation at the pixel level |
+| **Font Consistency** | Checking for inconsistent fonts or text |
+| **Metadata Verification** | Analyzing document metadata for tampering signs |
+| **Pattern Recognition** | Comparing against known genuine documents |
+
+### Accuracy
+
+Our AI verification achieves:
+
+- **99.7% accuracy** in detecting fraudulent documents
+- **Under 2 minutes** average processing time
+- **Zero false positives** in production
+
+## Identity Verification
+
+Identity verification adds an extra layer of trust to your documents.
+
+### BVN Verification
+
+When you verify your BVN:
+
+1. Your name and date of birth are matched
+2. Your phone number is confirmed
+3. Your photo is optionally compared
+
+### NIN Verification
+
+NIN verification confirms:
+
+1. Your legal name
+2. Date of birth
+3. Biometric information (when available)
+
+<Callout variant="tip">
+Verifying your identity increases the trust level of all your verified documents and unlocks additional platform features.
+</Callout>
+
+## Verification Certificates
+
+Each verified document receives a certificate containing:
+
+- **Unique Verification Code**: A 16-character alphanumeric code
+- **QR Code**: For instant mobile verification
+- **Timestamp**: When the verification was performed
+- **Digital Signature**: Tamper-proof cryptographic signature
+- **Validity Period**: How long the certificate remains valid
+
+## How Recipients Verify
+
+Universities and sponsors can verify your documents by:
+
+1. **Scanning the QR code** on the certificate
+2. **Entering the verification code** at doculet.com/verify
+3. **Clicking the verification link** in shared documents
+
+## Verification Levels
+
+Documents can achieve different verification levels:
+
+### Level 1: Basic
+- Document uploaded and processed
+- AI analysis completed
+- No identity cross-reference
+
+### Level 2: Verified
+- Document verified through API or AI
+- Identity verified (BVN/NIN)
+- Higher trust score
+
+### Level 3: Premium
+- Bank API verification
+- Full identity verification
+- Extended validity period
+
+## Privacy and Security
+
+Throughout the verification process:
+
+- Your data is encrypted end-to-end
+- We follow strict data minimization principles
+- You control who can access your verified documents
+- All access is logged for audit purposes
+
+## Frequently Asked Questions
+
+**Q: How long does verification take?**
+A: Bank API verification is instant. AI verification takes 2-5 minutes.
+
+**Q: Is my data shared with third parties?**
+A: Only when you explicitly share a verification with someone.
+
+**Q: What if verification fails?**
+A: You'll receive feedback on why it failed and can retry with a better document.
+
+## Need More Help?
+
+- [Learn about BVN/NIN verification](/help/bvn-nin-verification)
+- [Understanding verification certificates](/help/verification-certificates)
+- Contact support at support@doculet.com

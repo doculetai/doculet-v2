@@ -1,0 +1,63 @@
+/**
+ * Get User By ID Query
+ *
+ * Retrieves full user details by ID.
+ */
+
+import { BaseQuery, type IQueryHandler } from '@/application/shared/cqrs'
+import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
+import { Result } from '@/domain/shared/types'
+import { UserId } from '@/domain/shared/value-objects/user-id'
+import type { IUserRepository } from '@/domain/user/repositories'
+import type { UserDTO } from '../dto'
+import { mapUserToDTO } from './mappers'
+
+/**
+ * Query to get a user by ID
+ */
+export class GetUserByIdQuery extends BaseQuery<UserDTO> {
+  readonly queryType = 'user.getById'
+
+  constructor(
+    readonly userId: string,
+    correlationId?: string
+  ) {
+    super(correlationId)
+  }
+}
+
+/**
+ * Handler for GetUserByIdQuery
+ */
+export class GetUserByIdHandler implements IQueryHandler<GetUserByIdQuery, UserDTO> {
+  readonly handlesQuery = 'user.getById'
+
+  constructor(private readonly repository: IUserRepository) {}
+
+  async execute(query: GetUserByIdQuery): Promise<Result<UserDTO, ApplicationError>> {
+    // 1. Validate user ID
+    const userIdResult = UserId.create(query.userId)
+    if (!Result.isOk(userIdResult)) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.APP_VALIDATION_ERROR,
+          'Invalid user ID format'
+        )
+      )
+    }
+
+    // 2. Find the user
+    const userResult = await this.repository.findById(userIdResult.value)
+    if (!Result.isOk(userResult)) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.HANDLER_NOT_FOUND,
+          `User not found: ${query.userId}`
+        )
+      )
+    }
+
+    // 3. Map to DTO and return
+    return Result.ok(mapUserToDTO(userResult.value))
+  }
+}

@@ -10,6 +10,9 @@
  * - /partner (for partners)
  */
 
+// Use auto dynamic rendering - authentication is handled by middleware
+export const dynamic = 'auto'
+
 import { redirect } from 'next/navigation'
 import { requireAuth, getUserRole } from '@/lib/auth/actions'
 

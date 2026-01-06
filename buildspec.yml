@@ -1,0 +1,37 @@
+version: 0.2
+
+env:
+  variables:
+    NODE_VERSION: "20"
+    NPM_CONFIG_LOGLEVEL: "error"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - echo "Installing dependencies..."
+      - npm ci
+      - echo "Dependencies installed ✓"
+
+  pre_build:
+    commands:
+      - echo "========================================="
+      - echo "Running TypeScript type check..."
+      - echo "========================================="
+      - npm run typecheck
+      - echo "✓ TypeScript check passed - Zero type errors"
+
+  build:
+    commands:
+      - echo "========================================="
+      - echo "Running ESLint..."
+      - echo "========================================="
+      - npm run lint
+      - echo "✓ ESLint check passed - Zero lint errors"
+      - echo "========================================="
+      - echo "All checks passed successfully!"
+      - echo "✓ Zero TypeScript errors"
+      - echo "✓ Zero lint errors"
+      - echo "========================================="
+

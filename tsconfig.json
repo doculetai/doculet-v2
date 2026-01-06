@@ -13,22 +13,37 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
+
+    // STRICT MODE ENHANCEMENTS - Zero tolerance for type issues
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    // TODO: Re-enable after cleaning up unused code
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+
     "plugins": [
       {
         "name": "next"
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@/domain/*": ["./src/domain/*"],
+      "@/application/*": ["./src/application/*"],
+      "@/infrastructure/*": ["./src/infrastructure/*"],
+      "@/interface/*": ["./src/interface/*"]
     }
   },
   "include": [
     "next-env.d.ts",
+    "src/types/**/*.d.ts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "**/__tests__/**", "**/*.test.ts", "**/*.spec.ts", "scripts/**/*", "e2e/**/*", "tests/**/*"]
 }

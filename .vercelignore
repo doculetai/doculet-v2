@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+*.md
+tests
+e2e
+playwright-report
+test-results
+coverage
+.cursor
+scripts
+docs
+supabase/migrations
+*.log

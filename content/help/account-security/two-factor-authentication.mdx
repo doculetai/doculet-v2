@@ -1,0 +1,198 @@
+---
+title: "Two-Factor Authentication (2FA)"
+excerpt: "Set up two-factor authentication to add an extra layer of security to your Doculet account."
+category: "Account Security"
+lastUpdated: "2026-01-01"
+order: 1
+---
+
+Two-factor authentication (2FA) adds an extra layer of security to your Doculet account by requiring a second form of verification when you log in.
+
+## Why Enable 2FA?
+
+With 2FA enabled:
+
+- Your account remains secure even if your password is compromised
+- Unauthorized login attempts are blocked
+- You receive alerts when someone tries to access your account
+- You gain access to additional platform features
+
+<Callout variant="info">
+Doculet strongly recommends enabling 2FA for all accounts, especially those with verified documents or linked bank accounts.
+</Callout>
+
+## Supported 2FA Methods
+
+Doculet supports two types of 2FA:
+
+### 1. Authenticator App (Recommended)
+
+Use apps like:
+- Google Authenticator
+- Microsoft Authenticator
+- Authy
+- 1Password
+
+### 2. SMS Verification
+
+Receive codes via SMS to your registered phone number.
+
+<Callout variant="warning">
+Authenticator apps are more secure than SMS. SMS can be vulnerable to SIM swapping attacks.
+</Callout>
+
+## Setting Up Authenticator App
+
+<Steps>
+  <Step title="Install an Authenticator App">
+    Download Google Authenticator, Authy, or another compatible app from your device's app store.
+  </Step>
+
+  <Step title="Navigate to Security Settings">
+    Go to Settings > Security > Two-Factor Authentication in your Doculet dashboard.
+  </Step>
+
+  <Step title="Choose Authenticator App">
+    Select "Authenticator App" as your 2FA method.
+  </Step>
+
+  <Step title="Scan the QR Code">
+    Open your authenticator app and scan the QR code displayed on screen. If you can't scan, click "Can't scan?" to view the setup key.
+  </Step>
+
+  <Step title="Enter Verification Code">
+    Enter the 6-digit code from your authenticator app to confirm setup.
+  </Step>
+
+  <Step title="Save Backup Codes">
+    Download and securely store your backup codes. These can be used if you lose access to your authenticator app.
+  </Step>
+</Steps>
+
+## Setting Up SMS Verification
+
+<Steps>
+  <Step title="Navigate to Security Settings">
+    Go to Settings > Security > Two-Factor Authentication.
+  </Step>
+
+  <Step title="Choose SMS Verification">
+    Select "SMS" as your 2FA method.
+  </Step>
+
+  <Step title="Confirm Phone Number">
+    Verify that your phone number is correct. Update it if needed.
+  </Step>
+
+  <Step title="Request Verification Code">
+    Click "Send Code" to receive an SMS with a verification code.
+  </Step>
+
+  <Step title="Enter the Code">
+    Enter the 6-digit code from the SMS to complete setup.
+  </Step>
+</Steps>
+
+## Using 2FA to Log In
+
+After enabling 2FA:
+
+1. Enter your email and password as usual
+2. You'll be prompted for a verification code
+3. Open your authenticator app or check your SMS
+4. Enter the 6-digit code
+5. Click "Verify" to complete login
+
+## Backup Codes
+
+Backup codes are one-time use codes for emergencies:
+
+- You receive 10 backup codes when setting up 2FA
+- Each code can only be used once
+- Store them in a secure location (password manager, safe, etc.)
+- Generate new codes if you run out
+
+### Using a Backup Code
+
+1. On the 2FA verification screen, click "Use backup code"
+2. Enter one of your backup codes
+3. You'll be logged in
+4. That code is now invalid
+
+### Generating New Backup Codes
+
+1. Go to Settings > Security > Two-Factor Authentication
+2. Click "Generate New Backup Codes"
+3. Your old codes will be invalidated
+4. Download and store the new codes
+
+<Callout variant="danger">
+If you lose all your backup codes and can't access your authenticator app, account recovery is difficult. Keep your backup codes safe!
+</Callout>
+
+## Disabling 2FA
+
+If you need to disable 2FA:
+
+1. Go to Settings > Security > Two-Factor Authentication
+2. Click "Disable 2FA"
+3. Enter your password and a verification code to confirm
+4. 2FA will be disabled
+
+<Callout variant="warning">
+We don't recommend disabling 2FA. If you're having issues, contact support first.
+</Callout>
+
+## Lost Access to 2FA
+
+### If You Have Backup Codes
+
+1. Use a backup code to log in
+2. Go to Settings > Security
+3. Disable 2FA
+4. Set up 2FA again with your new device
+
+### If You Don't Have Backup Codes
+
+1. Go to the login page
+2. Click "Can't access your account?"
+3. Select "Lost access to 2FA"
+4. Follow the account recovery process
+5. You may need to verify your identity
+
+## Troubleshooting
+
+### "Invalid Code"
+
+- Make sure you're entering the most recent code
+- Check that your device's time is accurate
+- Authenticator codes expire every 30 seconds
+
+### "Code Already Used"
+
+- Each code can only be used once
+- Wait for the next code (30 seconds)
+- If using backup codes, use a different one
+
+### "SMS Not Received"
+
+- Check your phone has signal
+- Verify your phone number is correct
+- Try resending the code
+- Check if SMS from shortcodes are blocked
+
+## Best Practices
+
+1. **Use an authenticator app** instead of SMS when possible
+2. **Store backup codes securely** (not on the same device)
+3. **Don't share codes** with anyone
+4. **Update your phone number** if it changes
+5. **Set up 2FA on a new device** before losing access to the old one
+
+## Need Help?
+
+For 2FA issues, contact support:
+
+- Email: support@doculet.com
+- Include your account email
+- Describe your issue in detail

@@ -1,0 +1,122 @@
+/**
+ * Approve Sponsor Verification Command
+ *
+ * Allows a sponsor to approve a verification request for a sponsored student's document.
+ * Verifies the sponsor-student relationship before allowing the action.
+ */
+
+import { BaseCommand, type ICommandHandler } from '@/application/shared/cqrs'
+import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
+import { Result } from '@/domain/shared/types'
+import { VerificationId } from '@/domain/verification/value-objects/verification-id'
+import { UserId } from '@/domain/shared/value-objects/user-id'
+import type { IVerificationRepository } from '@/domain/verification/repositories'
+import type { ISponsorshipRepository } from '@/domain/sponsorship/repositories/sponsorship-repository'
+
+/**
+ * Command to approve a verification as a sponsor
+ */
+export class ApproveSponsorVerificationCommand extends BaseCommand<void> {
+  readonly commandType = 'verification.approveSponsorVerification'
+
+  constructor(
+    readonly verificationId: string,
+    readonly sponsorId: string,
+    correlationId?: string
+  ) {
+    super(correlationId)
+  }
+}
+
+/**
+ * Handler for ApproveSponsorVerificationCommand
+ */
+export class ApproveSponsorVerificationHandler
+  implements ICommandHandler<ApproveSponsorVerificationCommand, void>
+{
+  readonly handlesCommand = 'verification.approveSponsorVerification'
+
+  constructor(
+    private readonly verificationRepository: IVerificationRepository,
+    private readonly sponsorshipRepository: ISponsorshipRepository
+  ) {}
+
+  async execute(
+    command: ApproveSponsorVerificationCommand
+  ): Promise<Result<void, ApplicationError>> {
+    // 1. Validate verification ID
+    const verificationIdResult = VerificationId.create(command.verificationId)
+    if (!Result.isOk(verificationIdResult)) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.APP_VALIDATION_ERROR,
+          'Invalid verification ID format'
+        )
+      )
+    }
+
+    // 2. Validate sponsor ID
+    const sponsorIdResult = UserId.create(command.sponsorId)
+    if (!Result.isOk(sponsorIdResult)) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.APP_VALIDATION_ERROR,
+          'Invalid sponsor ID format'
+        )
+      )
+    }
+
+    // 3. Load verification
+    const verification = await this.verificationRepository.findById(verificationIdResult.value)
+    if (!verification) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.NOT_FOUND,
+          `Verification not found: ${command.verificationId}`
+        )
+      )
+    }
+
+    // 4. Verify sponsor has active sponsorship with the student
+    const sponsorshipsResult = await this.sponsorshipRepository.findBySponsorId(
+      sponsorIdResult.value.value,
+      {
+        filters: {
+          status: 'accepted',
+        },
+        page: 1,
+        limit: 1000,
+      }
+    )
+
+    const hasActiveSponsorship = sponsorshipsResult.sponsorships.some(
+      (sponsorship) => sponsorship.studentId.value === verification.userId.value
+    )
+
+    if (!hasActiveSponsorship) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.APP_UNAUTHORIZED,
+          'You do not have an active sponsorship with this student'
+        )
+      )
+    }
+
+    // 5. Complete verification (domain operation)
+    const completeResult = verification.complete()
+    if (!Result.isOk(completeResult)) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.CONFLICT,
+          `Cannot approve verification: ${completeResult.error.message}`
+        )
+      )
+    }
+
+    // 6. Save changes
+    await this.verificationRepository.save(verification)
+
+    return Result.ok(undefined)
+  }
+}
+
