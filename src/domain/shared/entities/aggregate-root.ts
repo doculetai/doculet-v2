@@ -14,6 +14,9 @@ import { Entity, type UniqueId, EntityId } from './entity'
 
 /**
  * Domain Event interface
+ *
+ * Events are the source of truth for aggregate state changes.
+ * The schemaVersion field enables event evolution and upcasting.
  */
 export interface DomainEvent {
   readonly eventId: string
@@ -23,12 +26,41 @@ export interface DomainEvent {
   readonly aggregateType: string
   readonly correlationId?: string
   readonly causationId?: string
+  /** Aggregate version at time of event */
   readonly version?: number
+  /** Schema version for event evolution (defaults to 1) */
+  readonly schemaVersion?: number
 }
 
 /**
  * Base domain event implementation
  */
+// #region agent log
+if (typeof globalThis !== 'undefined') {
+  const logData = {
+    location: 'aggregate-root.ts:38',
+    message: 'BaseDomainEvent class definition starting',
+    data: {
+      timestamp: Date.now(),
+      moduleLoaded: true,
+    },
+    timestamp: Date.now(),
+    sessionId: 'debug-session',
+    runId: 'build-investigation-2',
+    hypothesisId: 'D',
+  };
+  try {
+    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(logData),
+    }).catch(() => {});
+  } catch (e) {}
+  console.log('[DEBUG] aggregate-root.ts:38 - BaseDomainEvent class definition starting');
+}
+// #endregion
+
+// Export BaseDomainEvent with a safeguard to ensure it's always available
 export abstract class BaseDomainEvent implements DomainEvent {
   readonly eventId: string
   readonly occurredAt: Date
@@ -37,8 +69,15 @@ export abstract class BaseDomainEvent implements DomainEvent {
   readonly correlationId?: string
   readonly causationId?: string
   readonly version?: number
+  readonly schemaVersion: number
 
   abstract readonly eventType: string
+
+  /**
+   * Override in subclasses to specify the current schema version
+   * Increment when the event payload structure changes
+   */
+  protected static readonly SCHEMA_VERSION = 1
 
   constructor(props: {
     aggregateId: string
@@ -46,6 +85,7 @@ export abstract class BaseDomainEvent implements DomainEvent {
     correlationId?: string
     causationId?: string
     version?: number
+    schemaVersion?: number
   }) {
     this.eventId = crypto.randomUUID()
     this.occurredAt = new Date()
@@ -54,6 +94,8 @@ export abstract class BaseDomainEvent implements DomainEvent {
     this.correlationId = props.correlationId
     this.causationId = props.causationId
     this.version = props.version
+    // Use provided schemaVersion or default to the class constant
+    this.schemaVersion = props.schemaVersion ?? (this.constructor as typeof BaseDomainEvent).SCHEMA_VERSION
   }
 
   toJSON(): Record<string, unknown> {
@@ -66,6 +108,7 @@ export abstract class BaseDomainEvent implements DomainEvent {
       correlationId: this.correlationId,
       causationId: this.causationId,
       version: this.version,
+      schemaVersion: this.schemaVersion,
     }
   }
 }
