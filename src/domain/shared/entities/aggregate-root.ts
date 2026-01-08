@@ -115,10 +115,6 @@ export class BaseDomainEvent implements DomainEvent {
   }
 }
 
-// Explicitly export BaseDomainEvent to help webpack resolve it correctly
-// This ensures the class is available when webpack's _inherits helper runs
-export { BaseDomainEvent }
-
 /**
  * Aggregate Root base class
  *

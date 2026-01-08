@@ -46,6 +46,30 @@ export class DisbursementCreatedEvent extends BaseDomainEvent {
   }
 }
 
+// #region agent log
+if (typeof globalThis !== 'undefined') {
+  const logData = {
+    location: 'disbursement-lifecycle-events.ts:52',
+    message: 'Before DisbursementApprovedEvent class definition',
+    data: {
+      baseDomainEventDefined: typeof BaseDomainEvent !== 'undefined',
+      baseDomainEventIsFunction: typeof BaseDomainEvent === 'function',
+    },
+    timestamp: Date.now(),
+    sessionId: 'debug-session',
+    runId: 'build-investigation-3',
+    hypothesisId: 'E',
+  };
+  try {
+    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(logData),
+    }).catch(() => {});
+  } catch (e) {}
+}
+// #endregion
+
 /**
  * Disbursement approved event
  */
