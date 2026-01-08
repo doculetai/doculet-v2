@@ -60,8 +60,9 @@ if (typeof globalThis !== 'undefined') {
 }
 // #endregion
 
-// Export BaseDomainEvent with a safeguard to ensure it's always available
-export abstract class BaseDomainEvent implements DomainEvent {
+// Export BaseDomainEvent as a concrete class to work around webpack bundling issues
+// Subclasses should override eventType with a const assertion
+export class BaseDomainEvent implements DomainEvent {
   readonly eventId: string
   readonly occurredAt: Date
   readonly aggregateId: string
@@ -71,7 +72,8 @@ export abstract class BaseDomainEvent implements DomainEvent {
   readonly version?: number
   readonly schemaVersion: number
 
-  abstract readonly eventType: string
+  // Default value - subclasses should override with const assertion
+  readonly eventType: string = 'base.event'
 
   /**
    * Override in subclasses to specify the current schema version
@@ -112,6 +114,10 @@ export abstract class BaseDomainEvent implements DomainEvent {
     }
   }
 }
+
+// Explicitly export BaseDomainEvent to help webpack resolve it correctly
+// This ensures the class is available when webpack's _inherits helper runs
+export { BaseDomainEvent }
 
 /**
  * Aggregate Root base class
