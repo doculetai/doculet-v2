@@ -5,6 +5,7 @@
  */
 
 export type { DomainEvent } from '../entities/aggregate-root'
+// Re-export BaseDomainEvent directly to avoid potential re-export issues
 export { BaseDomainEvent } from '../entities/aggregate-root'
 
 /**

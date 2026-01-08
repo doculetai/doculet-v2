@@ -2,9 +2,12 @@
  * Disbursement Lifecycle Events
  *
  * Core lifecycle events for disbursement creation and processing.
+ * 
+ * Using composition pattern instead of class inheritance to work around
+ * webpack bundling issues with class inheritance during build-time.
  */
 
-import { BaseDomainEvent } from '@/domain/shared/events/domain-event'
+import { BaseDomainEvent, type DomainEvent } from '@/domain/shared/entities/aggregate-root'
 import type {
   DisbursementEventProps,
   DisbursementPurposeType,
@@ -12,9 +15,24 @@ import type {
 } from './disbursement-types'
 
 /**
+ * Helper to create event classes with composition pattern
+ */
+function createEventClass<T extends Record<string, unknown>>(
+  eventType: string,
+  props: DisbursementEventProps & T
+): DomainEvent & T {
+  const base = new BaseDomainEvent(props)
+  return {
+    ...base,
+    eventType,
+    ...props,
+  } as DomainEvent & T
+}
+
+/**
  * Disbursement created event
  */
-export class DisbursementCreatedEvent extends BaseDomainEvent {
+export class DisbursementCreatedEvent implements DomainEvent {
   readonly eventType = 'disbursement.created' as const
   readonly sponsorId: string
   readonly recipientId: string
@@ -23,6 +41,31 @@ export class DisbursementCreatedEvent extends BaseDomainEvent {
   readonly currency: string
   readonly purpose: DisbursementPurposeType
   readonly recipientType: DisbursementRecipientType
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      recipientId: this.recipientId,
+      sponsorshipId: this.sponsorshipId,
+      amountKobo: this.amountKobo,
+      currency: this.currency,
+      purpose: this.purpose,
+      recipientType: this.recipientType,
+    }
+  }
 
   constructor(
     props: DisbursementEventProps & {
@@ -35,7 +78,7 @@ export class DisbursementCreatedEvent extends BaseDomainEvent {
       recipientType: DisbursementRecipientType
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.recipientId = props.recipientId
     this.sponsorshipId = props.sponsorshipId
@@ -46,38 +89,35 @@ export class DisbursementCreatedEvent extends BaseDomainEvent {
   }
 }
 
-// #region agent log
-if (typeof globalThis !== 'undefined') {
-  const logData = {
-    location: 'disbursement-lifecycle-events.ts:52',
-    message: 'Before DisbursementApprovedEvent class definition',
-    data: {
-      baseDomainEventDefined: typeof BaseDomainEvent !== 'undefined',
-      baseDomainEventIsFunction: typeof BaseDomainEvent === 'function',
-    },
-    timestamp: Date.now(),
-    sessionId: 'debug-session',
-    runId: 'build-investigation-3',
-    hypothesisId: 'E',
-  };
-  try {
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(logData),
-    }).catch(() => {});
-  } catch (e) {}
-}
-// #endregion
-
 /**
  * Disbursement approved event
  */
-export class DisbursementApprovedEvent extends BaseDomainEvent {
+export class DisbursementApprovedEvent implements DomainEvent {
   readonly eventType = 'disbursement.approved' as const
   readonly sponsorId: string
   readonly recipientId: string
   readonly approvedBy: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      recipientId: this.recipientId,
+      approvedBy: this.approvedBy,
+    }
+  }
 
   constructor(
     props: DisbursementEventProps & {
@@ -86,7 +126,7 @@ export class DisbursementApprovedEvent extends BaseDomainEvent {
       approvedBy: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.recipientId = props.recipientId
     this.approvedBy = props.approvedBy
@@ -96,12 +136,34 @@ export class DisbursementApprovedEvent extends BaseDomainEvent {
 /**
  * Disbursement rejected event
  */
-export class DisbursementRejectedEvent extends BaseDomainEvent {
+export class DisbursementRejectedEvent implements DomainEvent {
   readonly eventType = 'disbursement.rejected' as const
   readonly sponsorId: string
   readonly recipientId: string
   readonly rejectedBy: string
   readonly reason: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      recipientId: this.recipientId,
+      rejectedBy: this.rejectedBy,
+      reason: this.reason,
+    }
+  }
 
   constructor(
     props: DisbursementEventProps & {
@@ -111,7 +173,7 @@ export class DisbursementRejectedEvent extends BaseDomainEvent {
       reason: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.recipientId = props.recipientId
     this.rejectedBy = props.rejectedBy
@@ -122,12 +184,34 @@ export class DisbursementRejectedEvent extends BaseDomainEvent {
 /**
  * Disbursement processing event
  */
-export class DisbursementProcessingEvent extends BaseDomainEvent {
+export class DisbursementProcessingEvent implements DomainEvent {
   readonly eventType = 'disbursement.processing' as const
   readonly sponsorId: string
   readonly recipientId: string
   readonly processedBy: string
   readonly paymentMethod?: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      recipientId: this.recipientId,
+      processedBy: this.processedBy,
+      paymentMethod: this.paymentMethod,
+    }
+  }
 
   constructor(
     props: DisbursementEventProps & {
@@ -137,7 +221,7 @@ export class DisbursementProcessingEvent extends BaseDomainEvent {
       paymentMethod?: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.recipientId = props.recipientId
     this.processedBy = props.processedBy
@@ -148,24 +232,50 @@ export class DisbursementProcessingEvent extends BaseDomainEvent {
 /**
  * Disbursement completed event
  */
-export class DisbursementCompletedEvent extends BaseDomainEvent {
+export class DisbursementCompletedEvent implements DomainEvent {
   readonly eventType = 'disbursement.completed' as const
   readonly sponsorId: string
   readonly recipientId: string
+  readonly completedAt: Date
   readonly transactionId?: string
   readonly paymentReference?: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      recipientId: this.recipientId,
+      completedAt: this.completedAt.toISOString(),
+      transactionId: this.transactionId,
+      paymentReference: this.paymentReference,
+    }
+  }
 
   constructor(
     props: DisbursementEventProps & {
       sponsorId: string
       recipientId: string
+      completedAt: Date
       transactionId?: string
       paymentReference?: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.recipientId = props.recipientId
+    this.completedAt = props.completedAt
     this.transactionId = props.transactionId
     this.paymentReference = props.paymentReference
   }
@@ -174,22 +284,47 @@ export class DisbursementCompletedEvent extends BaseDomainEvent {
 /**
  * Disbursement failed event
  */
-export class DisbursementFailedEvent extends BaseDomainEvent {
+export class DisbursementFailedEvent implements DomainEvent {
   readonly eventType = 'disbursement.failed' as const
   readonly sponsorId: string
   readonly recipientId: string
-  readonly failureReason: string
+  readonly failedAt: Date
+  readonly reason: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      recipientId: this.recipientId,
+      failedAt: this.failedAt.toISOString(),
+      reason: this.reason,
+    }
+  }
 
   constructor(
     props: DisbursementEventProps & {
       sponsorId: string
       recipientId: string
-      failureReason: string
+      failedAt: Date
+      reason: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.recipientId = props.recipientId
-    this.failureReason = props.failureReason
+    this.failedAt = props.failedAt
+    this.reason = props.reason
   }
 }
