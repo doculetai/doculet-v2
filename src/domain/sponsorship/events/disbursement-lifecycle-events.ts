@@ -15,21 +15,6 @@ import type {
 } from './disbursement-types'
 
 /**
- * Helper to create event classes with composition pattern
- */
-function createEventClass<T extends Record<string, unknown>>(
-  eventType: string,
-  props: DisbursementEventProps & T
-): DomainEvent & T {
-  const base = new BaseDomainEvent(props)
-  return {
-    ...base,
-    eventType,
-    ...props,
-  } as DomainEvent & T
-}
-
-/**
  * Disbursement created event
  */
 export class DisbursementCreatedEvent implements DomainEvent {
