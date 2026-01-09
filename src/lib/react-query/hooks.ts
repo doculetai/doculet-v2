@@ -390,54 +390,39 @@ export function useDeleteNotification() {
 }
 
 // ============================================================================
-// Sessions Hooks
+// Admin User Hooks
 // ============================================================================
 
-export interface Session {
-  id: string
-  ipAddress: string
-  userAgent: string
-  city?: string
-  country?: string
-  lastActivityAt: string
-  createdAt: string
-  isCurrent: boolean
+export interface CreateUserPayload {
+  fullName: string;
+  email: string;
+  role: UserRoleType;
 }
 
-export function useSessions() {
-  return useQuery({
-    queryKey: queryKeys.sessions,
-    queryFn: () => fetchApi<{ sessions: Session[] }>('/api/v2/auth/sessions'),
-  })
-}
-
-export function useRevokeSession() {
-  const queryClient = useQueryClient()
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+  const { success, error: showError } = useToast();
 
   return useMutation({
-    mutationFn: (sessionId: string) =>
-      fetchApi<void>(`/api/v2/auth/sessions/${sessionId}`, {
-        method: 'DELETE',
+    mutationFn: (data: CreateUserPayload) =>
+      fetchApi<UserSummaryDTO>('/api/v2/users', {
+        method: 'POST',
+        body: JSON.stringify(data),
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
+    onSuccess: (newUser) => {
+      success('User Created', `User ${newUser.fullName} created successfully.`);
+      // Invalidate the users query to refetch the list
+      queryClient.invalidateQueries({ queryKey: queryKeys.users });
     },
-  })
+    onError: (error) => {
+      showError('Failed to create user', error.message);
+    },
+  });
 }
 
-export function useRevokeAllOtherSessions() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () =>
-      fetchApi<void>('/api/v2/auth/sessions', {
-        method: 'DELETE',
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
-    },
-  })
-}
+// ============================================================================
+// Existing hooks (Profile, Notification Preferences, Appearance Settings, etc.) remain here
+// ... (rest of the file) ...
 
 // Re-export all domain-specific hooks from the hooks directory
 // This allows importing from '@/lib/react-query/hooks' to access all hooks

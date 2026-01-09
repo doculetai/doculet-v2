@@ -10,6 +10,7 @@
  */
 
 import { type ReactNode } from 'react'
+import Link from 'next/link'
 import { LogoServer } from '@/interface/components/branding'
 
 // ============================================================================
@@ -36,13 +37,13 @@ export default function OnboardingLayout({ children }: OnboardingLayoutProps) {
             <LogoServer context="onboarding" location="header" showText />
 
             {/* Help link */}
-            <a
+            <Link
               href="/help"
               className="text-body-sm text-fg-muted hover:text-brand transition-colors flex items-center gap-1.5"
             >
               <HelpIcon className="w-4 h-4" />
               <span>Need help?</span>
-            </a>
+            </Link>
           </div>
         </div>
       </header>

@@ -11,7 +11,7 @@ import { GET } from '../route'
 import { PUT } from '../route'
 
 import { getMediator } from '@/application/mediator-instance'
-import { createOkResult } from '../../__tests__/test-utils'
+import { createOkResult } from '../../../__tests__/test-utils'
 
 // Mock the mediator
 vi.mock('@/application/mediator-instance', () => ({

@@ -7,6 +7,7 @@
 import { Result } from '@/domain/shared/types'
 import {
   DisbursementPersistenceError,
+  DisbursementNotFoundError,
 } from '@/domain/sponsorship/repositories/disbursement-repository'
 import type {
   IDisbursementRepository,
@@ -15,47 +16,51 @@ import type {
   DisbursementSortOptions,
   PaginatedDisbursements,
 } from '@/domain/sponsorship/repositories/disbursement-repository'
-import { SimpleSupabaseRepository } from './base-repository'
+import { Disbursement } from '@/domain/sponsorship/aggregates/disbursement'
+import { DisbursementId } from '@/domain/sponsorship/value-objects/disbursement-id'
+import { DisbursementMapper, type DisbursementPersistenceData } from '../mappers/disbursement-mapper'
+import { BaseSupabaseRepository, type IEventDispatcher } from './base-repository'
 import type { SupabaseServerClient, SupabaseAdminClient } from './client'
 
 const TABLE_NAME = 'disbursements'
 
 export class DisbursementSupabaseRepository
-  extends SimpleSupabaseRepository
+  extends BaseSupabaseRepository<Disbursement>
   implements IDisbursementRepository
 {
-  constructor(client: SupabaseServerClient | SupabaseAdminClient) {
-    super(client)
+  constructor(
+    client: SupabaseServerClient | SupabaseAdminClient,
+    eventDispatcher?: IEventDispatcher
+  ) {
+    super(client, eventDispatcher)
   }
 
-  async findById(id: string): Promise<Result<DisbursementData | null, DisbursementPersistenceError>> {
+  async findById(id: DisbursementId): Promise<Result<Disbursement, DisbursementNotFoundError>> {
     try {
       const { data, error } = await (this.client as any)
         .from(TABLE_NAME)
         .select('*')
-        .eq('id', id)
+        .eq('id', id.value)
         .single()
 
-      if (error) {
-        if (error.code === 'PGRST116') {
-          return Result.ok(null)
+      if (error || !data) {
+        if (error?.code === 'PGRST116' || !data) {
+          return Result.fail(new DisbursementNotFoundError(id.value))
         }
         return Result.fail(
-          new DisbursementPersistenceError(`Failed to find disbursement: ${error.message}`, error)
+          new DisbursementNotFoundError(id.value)
         )
       }
 
-      if (!data) {
-        return Result.ok(null)
+      const disbursement = DisbursementMapper.toDomain(data as unknown as DisbursementPersistenceData)
+      if (!disbursement) {
+        return Result.fail(new DisbursementNotFoundError(id.value))
       }
 
-      return Result.ok(this.mapToDisbursementData(data))
-    } catch (error) {
+      return Result.ok(disbursement)
+    } catch (_error) {
       return Result.fail(
-        new DisbursementPersistenceError(
-          'Unexpected error finding disbursement',
-          error instanceof Error ? error : new Error(String(error))
-        )
+        new DisbursementNotFoundError(id.value)
       )
     }
   }
@@ -395,6 +400,66 @@ export class DisbursementSupabaseRepository
       status: 'status',
     }
     return mapping[field] ?? 'created_at'
+  }
+
+  /**
+   * Save a new disbursement aggregate
+   */
+  async save(disbursement: Disbursement): Promise<Result<void, DisbursementPersistenceError>> {
+    try {
+      const insertData = DisbursementMapper.toInsert(disbursement)
+
+      const { error } = await (this.client as any)
+        .from(TABLE_NAME)
+        .insert(insertData)
+
+      if (error) {
+        return Result.fail(
+          new DisbursementPersistenceError(`Failed to save disbursement: ${error.message}`, error)
+        )
+      }
+
+      await this.dispatchEvents(disbursement)
+      return Result.ok(undefined)
+    } catch (error) {
+      return Result.fail(
+        new DisbursementPersistenceError(
+          'Unexpected error saving disbursement',
+          error instanceof Error ? error : new Error(String(error))
+        )
+      )
+    }
+  }
+
+  /**
+   * Update an existing disbursement aggregate
+   */
+  async update(disbursement: Disbursement): Promise<Result<void, DisbursementPersistenceError>> {
+    try {
+      const updateData = DisbursementMapper.toUpdate(disbursement)
+
+      const { error } = await (this.client as any)
+        .from(TABLE_NAME)
+        .update(updateData)
+        .eq('id', disbursement.id.value)
+        .eq('version', disbursement.version - 1) // Optimistic locking
+
+      if (error) {
+        return Result.fail(
+          new DisbursementPersistenceError(`Failed to update disbursement: ${error.message}`, error)
+        )
+      }
+
+      await this.dispatchEvents(disbursement)
+      return Result.ok(undefined)
+    } catch (error) {
+      return Result.fail(
+        new DisbursementPersistenceError(
+          'Unexpected error updating disbursement',
+          error instanceof Error ? error : new Error(String(error))
+        )
+      )
+    }
   }
 
   /**

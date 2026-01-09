@@ -354,8 +354,8 @@ export default function SharePage({
       if (data.success && data.data) {
         setDocument(prev => prev ? {
           ...prev,
-          name: data.data!.documentName || prev.name,
-          accessCount: data.data!.accessCount,
+          name: data.data?.documentName || prev.name,
+          accessCount: data.data?.accessCount ?? prev.accessCount,
         } : prev)
       }
     } catch (err) {

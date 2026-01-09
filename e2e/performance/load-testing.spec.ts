@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Performance and Load Testing
- * 
+ *
  * Tests for performance metrics, load handling, and scalability
  */
 

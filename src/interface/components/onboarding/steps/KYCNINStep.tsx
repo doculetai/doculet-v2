@@ -10,6 +10,7 @@
  */
 
 import { useState, useCallback, type FormEvent, type ChangeEvent } from 'react'
+import Link from 'next/link'
 import { Button } from '@/interface/components/ui/Button'
 import { Input } from '@/interface/components/ui/Input'
 import { Card, CardContent } from '@/interface/components/ui/Card'
@@ -232,9 +233,9 @@ export function KYCNINStep({
         <div className="mt-8 pt-6 border-t border-border-light text-center">
           <p className="text-body-sm text-fg-muted">
             Having trouble finding your NIN?{' '}
-            <a href="/help/kyc" className="text-brand hover:underline">
+            <Link href="/help/kyc" className="text-brand hover:underline">
               Get help
-            </a>
+            </Link>
           </p>
         </div>
       </CardContent>

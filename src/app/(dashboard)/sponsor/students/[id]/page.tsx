@@ -8,7 +8,7 @@
 
 import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Button, Card, CardHeader, CardContent, Badge, LoadingState, ErrorState } from '@/interface/components/ui'
+import { Button, Card, CardHeader, CardContent, Badge, ErrorState } from '@/interface/components/ui'
 import { EmptyState } from '@/interface/components/student'
 import { 
   useSponsorships, 

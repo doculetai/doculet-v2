@@ -8,14 +8,13 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import Link from 'next/link'
-import { Button, Input, Card, CardHeader, CardContent } from '@/interface/components/ui'
+import { Button, Card, CardHeader, CardContent } from '@/interface/components/ui'
 import { EmptyState } from '@/interface/components/student'
 import { UrlInputField } from '@/interface/components/student/UrlInputField'
 import { SmartUniversityInput } from '@/interface/components/forms/SmartUniversityInput'
 import { useUniversitySearch } from '@/lib/react-query/hooks/universities'
 // import type { EnrichedUniversityData } from '@/lib/url-parser/university-enricher'
 import {
-  Search,
   MapPin,
   GraduationCap,
   Trash2,
@@ -251,10 +250,9 @@ export default function ApplicationTargetsPage() {
               <UrlInputField
                 value={urlInput}
                 onChange={setUrlInput}
-                onParse={(parsed) => {
+                onParse={(_parsed) => {
                   // Handle parsed URL data - need to fetch enriched data separately
-                  // For now, just log it - enrichment would need to be done via API
-                  console.log('Parsed URL:', parsed)
+                  // Enrichment would be done via API - currently no-op
                 }}
                 placeholder="Paste NCES IPEDS data center URL or Zoom meeting link..."
               />

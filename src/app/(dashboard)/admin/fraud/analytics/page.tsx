@@ -93,6 +93,7 @@ export default function AdminFraudAnalyticsPage() {
   // Fetch analytics on mount and date range change
   useEffect(() => {
     fetchAnalytics()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateRange])
 
   const fetchAnalytics = async () => {

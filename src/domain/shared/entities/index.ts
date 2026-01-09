@@ -5,7 +5,7 @@
  */
 
 // #region agent log
-console.log('[DEBUG] entities/index.ts:1 - Module loading started');
+console.debug('[DEBUG] entities/index.ts:1 - Module loading started');
 if (typeof globalThis !== 'undefined') {
   const logData = {
     location: 'entities/index.ts:1',
@@ -22,14 +22,14 @@ if (typeof globalThis !== 'undefined') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(logData),
     }).catch(() => {});
-  } catch (e) {}
+  } catch (_e) {}
 }
 // #endregion
 
 export { Entity, EntityId, type UniqueId } from './entity'
 
 // #region agent log
-console.log('[DEBUG] entities/index.ts:8 - About to export BaseDomainEvent');
+console.debug('[DEBUG] entities/index.ts:8 - About to export BaseDomainEvent');
 if (typeof globalThis !== 'undefined') {
   const logData = {
     location: 'entities/index.ts:8',
@@ -46,7 +46,7 @@ if (typeof globalThis !== 'undefined') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(logData),
     }).catch(() => {});
-  } catch (e) {}
+  } catch (_e) {}
 }
 // #endregion
 
@@ -60,7 +60,7 @@ export {
 } from './aggregate-root'
 
 // #region agent log
-console.log('[DEBUG] entities/index.ts:18 - Exported BaseDomainEvent');
+console.debug('[DEBUG] entities/index.ts:18 - Exported BaseDomainEvent');
 if (typeof globalThis !== 'undefined') {
   const logData = {
     location: 'entities/index.ts:18',
@@ -77,6 +77,6 @@ if (typeof globalThis !== 'undefined') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(logData),
     }).catch(() => {});
-  } catch (e) {}
+  } catch (_e) {}
 }
 // #endregion

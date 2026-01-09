@@ -18,8 +18,7 @@ import type { IWalletRepository } from '@/domain/payment/repositories/wallet-rep
 import type { ICreditRepository } from '@/domain/payment/repositories/credit-repository'
 import type { ISubscriptionRepository } from '@/domain/payment/repositories/subscription-repository'
 import type { IUserRepository } from '@/domain/user/repositories/user-repository'
-import { UserId } from '@/domain/user/value-objects'
-import { UserId as SharedUserId } from '@/domain/shared/value-objects/user-id'
+import { UserId } from '@/domain/shared/value-objects/user-id'
 import { PaymentReference } from '@/domain/payment/value-objects/payment-reference'
 import type { IEventBus, EventHandler } from '@/application/shared/events'
 import type { ILogger } from '@/application/shared/logging'
@@ -170,8 +169,8 @@ export class PaymentCoordinator {
     }
 
     // 3. Get active credits count
-    // Credit repository uses SharedUserId type
-    const sharedUserId = SharedUserId.fromTrusted(userId)
+    // Credit repository uses UserId type
+    const sharedUserId = UserId.fromTrusted(userId)
     const creditsResult = await this.creditRepository.findActiveByUserId(sharedUserId)
     let activeCredits = 0
     if (Result.isOk(creditsResult)) {
@@ -406,8 +405,8 @@ export class PaymentCoordinator {
       return Result.ok({ sufficient: false, available: 0 })
     }
 
-    // Get active credits (credit repository uses SharedUserId type)
-    const sharedUserId = SharedUserId.fromTrusted(userId)
+    // Get active credits (credit repository uses UserId type)
+    const sharedUserId = UserId.fromTrusted(userId)
     const creditsResult = await this.creditRepository.findActiveByUserId(sharedUserId)
     let creditsBalance = 0
     if (Result.isOk(creditsResult)) {

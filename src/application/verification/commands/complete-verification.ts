@@ -8,6 +8,7 @@ import { BaseCommand, type ICommandHandler } from '@/application/shared/cqrs'
 import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
 import { Result } from '@/domain/shared/types'
 import { VerificationId } from '@/domain/verification/value-objects/verification-id'
+import { VerificationResult } from '@/domain/verification/value-objects/verification-result'
 import type { IVerificationRepository } from '@/domain/verification/repositories'
 
 /**
@@ -61,15 +62,13 @@ export class CompleteVerificationHandler
     }
 
     // 3. Complete verification (domain operation)
-    const completeResult = verification.complete(command.certificateId)
-    if (!Result.isOk(completeResult)) {
-      return Result.fail(
-        new ApplicationError(
-          AppErrorCodes.CONFLICT,
-          `Cannot complete verification: ${completeResult.error.message}`
-        )
-      )
-    }
+    const verificationResult = VerificationResult.create({
+      isSuccess: true,
+      message: 'Verification completed successfully',
+      verifiedAt: new Date(),
+      details: command.certificateId ? { certificateId: command.certificateId } : undefined,
+    })
+    verification.complete(verificationResult)
 
     // 4. Save changes
     await this.repository.save(verification)

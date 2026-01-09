@@ -10,6 +10,7 @@ import { Result } from '@/domain/shared/types'
 import { getMediator } from '@/application/mediator-instance'
 import {
   GetDocumentVerificationsQuery,
+  GetUserVerificationsQuery,
   StartVerificationCommand,
 } from '@/application/verification'
 import {
@@ -34,7 +35,7 @@ const listVerificationsSchema = paginationSchema.extend({
 /**
  * GET /api/v2/verifications
  *
- * List verifications. Admins can see all, users see their own documents' verifications.
+ * List verifications. Users see their own verifications, optionally filtered by document.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -63,14 +64,21 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    // For now, require documentId - full listing would need a different query
-    return successResponse({
-      items: [],
-      total: 0,
-      page: params.page,
-      limit: params.limit,
-      hasMore: false,
-    })
+    // Get all verifications for the current user
+    const result = await mediator.query(
+      new GetUserVerificationsQuery(
+        user.id,
+        params.page,
+        params.limit,
+        params.status
+      )
+    )
+
+    if (Result.isErr(result)) {
+      return handleError(result.error)
+    }
+
+    return successResponse(result.value)
   } catch (error) {
     return handleError(error)
   }

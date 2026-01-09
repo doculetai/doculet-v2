@@ -37,7 +37,7 @@ export function PaymentPreferencesClient() {
   // Load preferences when available
   useEffect(() => {
     if (preferences) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // Intentional setState in effect - syncing form state from props
       setFormData({
         defaultPaymentMethod: preferences.defaultPaymentMethod || 'card',
         autoRenewal: preferences.autoRenewal ?? true,

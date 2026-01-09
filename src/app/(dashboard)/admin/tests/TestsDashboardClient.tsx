@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { Button } from '@/interface/components/ui'
-import { Play, CheckCircle2, XCircle, Clock, TrendingUp, AlertTriangle } from 'lucide-react'
+import { Play, CheckCircle2, Clock, TrendingUp } from 'lucide-react'
 
 interface TestStats {
   totalRuns: number

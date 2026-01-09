@@ -262,7 +262,7 @@ export function OnboardingProvider({
       })
       return next
     })
-  }, [steps.length, steps, logger])
+  }, [steps, logger])
 
   const prevStep = useCallback(() => {
     setCurrentStep((prev) => {
@@ -423,7 +423,7 @@ export function OnboardingProvider({
         setIsLoading(false)
       }
     },
-    [userId, completedSteps, steps, currentStep, nextStep, userRole, onComplete, logger]
+    [completedSteps, steps, currentStep, nextStep, userRole, onComplete, logger]
   )
 
   const skipOnboarding = useCallback(async () => {

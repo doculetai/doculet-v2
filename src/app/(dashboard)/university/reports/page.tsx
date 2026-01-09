@@ -10,7 +10,7 @@
  */
 
 import { useState, useMemo } from 'react'
-import { Button, Badge, Card, LoadingState, ErrorState } from '@/interface/components/ui'
+import { Button, Badge, Card, ErrorState } from '@/interface/components/ui'
 import { useUniversityAnalytics, type AnalyticsFilters } from '@/lib/react-query/hooks'
 
 // ============================================================================

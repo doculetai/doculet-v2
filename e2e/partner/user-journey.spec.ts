@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { test, expect } from '@playwright/test';
 import { getStorageStatePath } from '../fixtures/auth.fixture';
 
@@ -34,9 +35,9 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
     const testTeamEmail = `test.developer.${timestamp}@example.com`;
     const testCompanyName = `E2E Test Company ${timestamp}`;
 
-    let createdApiKeyId: string | null = null;
-    let createdWebhookId: string | null = null;
-    let createdInvitationId: string | null = null;
+    const createdApiKeyId: string | null = null;
+    const createdWebhookId: string | null = null;
+    const createdInvitationId: string | null = null;
 
     try {
       // #region agent log
@@ -57,11 +58,11 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
       // #endregion
       
       // Retry navigation up to 3 times if it fails
-      let navigationSuccess = false;
+      let _navigationSuccess = false;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           await page.goto('/partner', { waitUntil: 'domcontentloaded', timeout: 60000 });
-          navigationSuccess = true;
+          _navigationSuccess = true;
           break;
         } catch (error) {
           if (attempt === 2) {
@@ -596,7 +597,7 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
         await page.evaluate((data) => {
           fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'user-journey.spec.ts:400',message:'Team page loaded',data:data,timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
         }, { url: currentUrl, teamPageTitle, teamHeadingText });
-      } catch (error) {
+      } catch (_error) {
         // Page might be closed, skip logging
       }
       // #endregion
@@ -888,7 +889,7 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
         
         if (hasHeadersSection) {
           const authHeader = page.getByText(/Bearer|sk_test_|sk_live_/).first();
-          const hasAuthHeader = await authHeader.isVisible().catch(() => false);
+          const _hasAuthHeader = await authHeader.isVisible().catch(() => false);
           // Auth header might be hidden, so we don't fail if not visible
         }
 
@@ -914,7 +915,7 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
 
           // Verify request appears in history
           const historySection = page.getByText(/history|recent.*requests|request.*log/i).first();
-          const hasHistory = await historySection.isVisible().catch(() => false);
+          const _hasHistory = await historySection.isVisible().catch(() => false);
           // History might not be immediately visible, so we don't fail if not found
         }
       } else {
@@ -995,7 +996,7 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
           if (keyCardExists) {
             // Look for revoke button (but don't click to avoid breaking test data)
             const revokeButton = page.getByRole('button', { name: /revoke|delete/i }).first();
-            const hasRevokeButton = await revokeButton.isVisible().catch(() => false);
+            const _hasRevokeButton = await revokeButton.isVisible().catch(() => false);
             // We skip actual cleanup to preserve test data for inspection
             console.log('⚠ Skipping API key cleanup to preserve test data');
           }
@@ -1016,7 +1017,7 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
           if (webhookCardExists) {
             // Look for delete button (but don't click)
             const deleteButton = page.getByRole('button', { name: /delete|remove/i }).first();
-            const hasDeleteButton = await deleteButton.isVisible().catch(() => false);
+            const _hasDeleteButton = await deleteButton.isVisible().catch(() => false);
             // We skip actual cleanup to preserve test data
             console.log('⚠ Skipping webhook cleanup to preserve test data');
           }
@@ -1037,7 +1038,7 @@ test.describe('Partner User Journey - End-to-End Flow', () => {
           if (invitationExists) {
             // Look for cancel button (but don't click)
             const cancelButton = page.getByRole('button', { name: /cancel|remove/i }).first();
-            const hasCancelButton = await cancelButton.isVisible().catch(() => false);
+            const _hasCancelButton = await cancelButton.isVisible().catch(() => false);
             // We skip actual cleanup to preserve test data
             console.log('⚠ Skipping invitation cleanup to preserve test data');
           }

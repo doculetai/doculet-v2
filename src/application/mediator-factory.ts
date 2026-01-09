@@ -16,9 +16,23 @@ import { CombinedVerificationSupabaseRepository } from '@/infrastructure/persist
 // import { createClient } from '@/infrastructure/persistence/supabase/client'
 import { IPEDSRepository } from '@/infrastructure/persistence/ipeds-repository'
 import { IPEDSServiceAdapter } from '@/infrastructure/services/ipeds-service-adapter'
-import { GetSponsorDisbursementsHandler } from './disbursement/queries'
+import {
+  GetSponsorDisbursementsHandler,
+  GetDisbursementByIdHandler,
+  GetPendingDisbursementsHandler,
+  GetDisbursementStatisticsHandler,
+} from './disbursement/queries'
+import {
+  CreateDisbursementHandler,
+  ApproveDisbursementHandler,
+  RejectDisbursementHandler,
+  ProcessDisbursementHandler,
+  CompleteDisbursementHandler,
+  CancelDisbursementHandler,
+} from './disbursement/commands'
 
 // Repositories (will be injected)
+import type { IDocumentRepository } from '@/domain/document/repositories'
 import type { IVerificationRepository } from '@/domain/verification/repositories'
 import type { IUserRepository } from '@/domain/user/repositories'
 import type { INotificationRepository } from '@/domain/notification/repositories'
@@ -35,6 +49,7 @@ import type { IBankAccountRepository } from '@/domain/banking/repositories'
 import type { IStudentRepository } from '@/domain/student/repositories'
 import type { IIdentityVerificationRepository } from '@/domain/identity/repositories'
 import type { IBrandingConfigRepository } from '@/domain/shared/branding/repositories'
+import type { ITrustScoreService } from '@/application/student/services/trust-score-service'
 
 // Verification Handlers
 import {
@@ -54,6 +69,7 @@ import {
 import {
   GetVerificationByIdHandler as GetVerificationByIdHandlerFromVerification,
   GetDocumentVerificationsHandler,
+  GetUserVerificationsHandler as GetUserDocumentVerificationsHandler,
   GetVerificationStatusHandler as GetVerificationStatusHandlerFromVerification,
   GetPendingReviewsHandler,
   GetVerificationStatisticsHandler,
@@ -71,6 +87,7 @@ import {
   CompleteOnboardingStepHandler,
   ActivateUserHandler,
   DeactivateUserHandler,
+  SuspendUserHandler,
   ChangeRoleHandler,
   DeleteUserHandler,
   SkipOnboardingHandler,
@@ -346,7 +363,7 @@ import {
 } from './platform/commands/update-platform-settings'
 
 // System Statistics Handlers
-import { registerDocumentHandlers, DocumentHandlerDependencies } from './document/register-handlers'
+import { registerDocumentHandlers } from './document/register-handlers'
 import {  GetSystemVerificationStatisticsHandler,
 } from './verification/queries/get-system-verification-statistics'
 
@@ -403,6 +420,7 @@ export interface AllMediatorDependencies {
   bankAccountRepository?: IBankAccountRepository
   // Student context
   studentRepository?: IStudentRepository
+  trustScoreService?: ITrustScoreService
   // Identity context
   identityRepository?: IIdentityVerificationRepository
   identityService?: IIdentityVerificationService
@@ -450,7 +468,12 @@ export function createConfiguredMediator(deps: HandlerDependencies): SimpleMedia
   mediator.registerCommandHandler('verification.start', () => new StartVerificationHandler(deps.verificationRepository))
   mediator.registerCommandHandler('verification.recordResult', () => new RecordVerificationResultHandler(deps.verificationRepository))
   mediator.registerCommandHandler('verification.recordFraudSignal', () => new RecordFraudSignalHandler(deps.verificationRepository))
-  mediator.registerCommandHandler('verification.calculateTrustScore', () => new CalculateTrustScoreHandler(deps.verificationRepository))
+  mediator.registerCommandHandler('verification.calculateTrustScore', () => {
+    if (!deps.trustScoreService) {
+      throw new Error('TrustScoreService is required for CalculateTrustScoreHandler')
+    }
+    return new CalculateTrustScoreHandler(deps.verificationRepository, deps.trustScoreService)
+  })
   mediator.registerCommandHandler('verification.complete', () => new CompleteVerificationHandler(deps.verificationRepository))
   mediator.registerCommandHandler('verification.reject', () => new RejectVerificationHandler(deps.verificationRepository))
   mediator.registerCommandHandler('verification.expireAll', () => new ExpireVerificationHandler(deps.verificationRepository))
@@ -502,7 +525,8 @@ export function createConfiguredMediator(deps: HandlerDependencies): SimpleMedia
   // =========================================================================
 
   mediator.registerQueryHandler('verification.getById', () => new GetVerificationByIdHandlerFromVerification(deps.verificationRepository))
-  mediator.registerQueryHandler('verification.getDocumentVerifications', () => new GetDocumentVerificationsHandler(deps.verificationRepository))
+  mediator.registerQueryHandler('verification.getByDocument', () => new GetDocumentVerificationsHandler(deps.verificationRepository))
+  mediator.registerQueryHandler('verification.getByUser', () => new GetUserDocumentVerificationsHandler(deps.verificationRepository))
   mediator.registerQueryHandler('verification.getStatus', () => new GetVerificationStatusHandlerFromVerification(deps.verificationRepository))
   mediator.registerQueryHandler('verification.getPendingReviews', () => new GetPendingReviewsHandler(deps.verificationRepository))
   mediator.registerQueryHandler('verification.getStatistics', () => new GetVerificationStatisticsHandler(deps.verificationRepository))
@@ -513,7 +537,7 @@ export function createConfiguredMediator(deps: HandlerDependencies): SimpleMedia
   if (deps.sponsorshipRepository && deps.userRepository) {
     const sponsorshipRepo = deps.sponsorshipRepository
     const userRepo = deps.userRepository
-    const documentRepo = deps.documentRepository
+    const _documentRepo = deps.documentRepository
     mediator.registerQueryHandler('verification.getSponsorVerifications', () =>
       new GetSponsorVerificationsHandler(
         deps.verificationRepository,
@@ -572,7 +596,10 @@ export function createConfiguredMediator(deps: HandlerDependencies): SimpleMedia
   mediator.registerCommandHandler('user.updateSettings', () => new UpdateSettingsHandler(deps.userRepository))
   mediator.registerCommandHandler('user.completeOnboardingStep', () => new CompleteOnboardingStepHandler(deps.userRepository))
   mediator.registerCommandHandler('user.activate', () => new ActivateUserHandler(deps.userRepository))
+  mediator.registerCommandHandler('user.activateUser', () => new ActivateUserHandler(deps.userRepository))
   mediator.registerCommandHandler('user.deactivate', () => new DeactivateUserHandler(deps.userRepository))
+  mediator.registerCommandHandler('user.deactivateUser', () => new DeactivateUserHandler(deps.userRepository))
+  mediator.registerCommandHandler('user.suspendUser', () => new SuspendUserHandler(deps.userRepository))
   mediator.registerCommandHandler('user.changeRole', () => new ChangeRoleHandler(deps.userRepository))
   mediator.registerCommandHandler('user.delete', () => new DeleteUserHandler(deps.userRepository))
   mediator.registerCommandHandler('user.skipOnboarding', () => new SkipOnboardingHandler(deps.userRepository))
@@ -702,6 +729,39 @@ export function createConfiguredMediator(deps: HandlerDependencies): SimpleMedia
       const disbursementRepo = deps.disbursementRepository
       mediator.registerQueryHandler('disbursement.getSponsorDisbursements', () =>
         new GetSponsorDisbursementsHandler(disbursementRepo)
+      )
+      mediator.registerQueryHandler('disbursement.getById', () =>
+        new GetDisbursementByIdHandler(disbursementRepo)
+      )
+      mediator.registerQueryHandler('disbursement.getPending', () =>
+        new GetPendingDisbursementsHandler(disbursementRepo)
+      )
+      mediator.registerQueryHandler('disbursement.getStatistics', () =>
+        new GetDisbursementStatisticsHandler(disbursementRepo)
+      )
+    }
+
+    // Disbursement commands
+    if (deps.disbursementRepository && deps.sponsorshipRepository) {
+      const disbursementRepo = deps.disbursementRepository
+      const sponsorshipRepo = deps.sponsorshipRepository
+      mediator.registerCommandHandler('disbursement.create', () =>
+        new CreateDisbursementHandler(disbursementRepo, sponsorshipRepo)
+      )
+      mediator.registerCommandHandler('disbursement.approve', () =>
+        new ApproveDisbursementHandler(disbursementRepo)
+      )
+      mediator.registerCommandHandler('disbursement.reject', () =>
+        new RejectDisbursementHandler(disbursementRepo)
+      )
+      mediator.registerCommandHandler('disbursement.process', () =>
+        new ProcessDisbursementHandler(disbursementRepo)
+      )
+      mediator.registerCommandHandler('disbursement.complete', () =>
+        new CompleteDisbursementHandler(disbursementRepo)
+      )
+      mediator.registerCommandHandler('disbursement.cancel', () =>
+        new CancelDisbursementHandler(disbursementRepo)
       )
     }
 

@@ -255,7 +255,7 @@ test.describe('Partner Persona - Complete Feature Test', () => {
 
       if (hasRevokeButton) {
         // Button should be clickable (not disabled)
-        const isDisabled = await revokeButton.isDisabled().catch(() => true);
+        const _isDisabled = await revokeButton.isDisabled().catch(() => true);
         // Note: We don't actually click to avoid revoking test keys
         expect(hasRevokeButton).toBeTruthy();
       }
@@ -363,7 +363,7 @@ test.describe('Partner Persona - Complete Feature Test', () => {
 
       if (hasDeleteButton) {
         // Button should be clickable (we won't actually delete)
-        const isDisabled = await deleteButton.isDisabled().catch(() => true);
+        const _isDisabled = await deleteButton.isDisabled().catch(() => true);
         expect(hasDeleteButton).toBeTruthy();
       }
     });
@@ -457,7 +457,7 @@ test.describe('Partner Persona - Complete Feature Test', () => {
 
       if (hasRemoveButton) {
         // Button should be clickable (we won't actually remove)
-        const isDisabled = await removeButton.isDisabled().catch(() => true);
+        const _isDisabled = await removeButton.isDisabled().catch(() => true);
         expect(hasRemoveButton).toBeTruthy();
       }
     });
@@ -844,7 +844,7 @@ test.describe('Partner Persona - Complete Feature Test', () => {
       
       // Check for loading indicators
       const loadingIndicator = page.locator('[class*="loading"], [class*="skeleton"], [aria-busy="true"]').first();
-      const wasLoading = await loadingIndicator.isVisible().catch(() => false);
+      const _wasLoading = await loadingIndicator.isVisible().catch(() => false);
       
       // Wait for content to load
       await page.waitForLoadState('networkidle');

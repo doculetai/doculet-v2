@@ -8,7 +8,7 @@
 import { NextRequest } from 'next/server'
 import { Result } from '@/domain/shared/types'
 import { getMediator } from '@/application/mediator-instance'
-import { requireAuth, handleError, successResponse, createdResponse, validateBody, errorResponse } from '../../../_shared'
+import { requireAuth, handleError, createdResponse, validateBody, errorResponse } from '../../../_shared'
 import { GenerateCombinedCertificateCommand } from '@/application/verification/commands'
 import { z } from 'zod'
 

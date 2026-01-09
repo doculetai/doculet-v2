@@ -49,7 +49,7 @@ export function SmartAmountInput({
     roomBoard: number
     total: number
   } | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  const [_isLoading, setIsLoading] = useState(false)
 
   // Fetch IPEDS amount when university is selected
   useEffect(() => {

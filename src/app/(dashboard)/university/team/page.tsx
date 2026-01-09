@@ -568,15 +568,12 @@ export default function UniversityTeamPage() {
     try {
       setTimeout(() => {
         const avatars = document.querySelectorAll('[data-person-avatar]');
-        const memberRows = document.querySelectorAll('[data-member-row]');
-        avatars.forEach((avatar, i) => {
-          const computed = window.getComputedStyle(avatar as Element);
-          fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'team/page.tsx:560',message:'Person avatar styles',data:{index:i,width:computed.width,height:computed.height,display:computed.display,backgroundColor:computed.backgroundColor,borderRadius:computed.borderRadius,flexShrink:computed.flexShrink},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+        const _memberRows = document.querySelectorAll('[data-member-row]');
+        avatars.forEach((avatar, _i) => {
+          const _computed = window.getComputedStyle(avatar as Element);
         });
-        fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'team/page.tsx:560',message:'Team page person cards',data:{avatarCount:avatars.length,memberRowCount:memberRows.length,pathname:window.location.pathname},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
       }, 500);
-    } catch (e) {
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'team/page.tsx:560',message:'Team page useEffect error',data:{error:String(e)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+    } catch (_e) {
     }
   }, []);
   // #endregion
@@ -683,7 +680,7 @@ export default function UniversityTeamPage() {
                 placeholder="Search by name or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                leftIcon={<SearchIcon className="w-4 h-4" />}
+                startIcon={<SearchIcon className="w-4 h-4" />}
               />
             </div>
 

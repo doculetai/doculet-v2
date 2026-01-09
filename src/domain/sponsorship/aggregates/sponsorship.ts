@@ -219,7 +219,7 @@ export class Sponsorship extends AggregateRoot<SponsorshipId> {
         version: this.version,
         studentId: this._studentId.value,
         sponsorId: this._sponsorId.value,
-        invitationId,
+        acceptedAt: new Date(),
       })
     )
 
@@ -254,6 +254,7 @@ export class Sponsorship extends AggregateRoot<SponsorshipId> {
         version: this.version,
         studentId: this._studentId.value,
         sponsorId: this._sponsorId.value,
+        declinedAt: new Date(),
         reason,
       })
     )
@@ -289,6 +290,7 @@ export class Sponsorship extends AggregateRoot<SponsorshipId> {
         version: this.version,
         studentId: this._studentId.value,
         sponsorId: this._sponsorId.value,
+        revokedAt: new Date(),
         revokedBy,
         reason,
       })

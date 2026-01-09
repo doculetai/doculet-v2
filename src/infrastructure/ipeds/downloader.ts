@@ -322,7 +322,7 @@ export async function downloadIPEDSData(
         size: stats.size,
       })
       
-      console.log(`[IPEDS Downloader] Downloaded ${source.type} (${year}): ${filename} (${stats.size} bytes)`)
+      console.info(`[IPEDS Downloader] Downloaded ${source.type} (${year}): ${filename} (${stats.size} bytes)`)
     } catch (error) {
       const errorMsg = `Failed to download ${source.type}: ${error instanceof Error ? error.message : String(error)}`
       errors.push(errorMsg)

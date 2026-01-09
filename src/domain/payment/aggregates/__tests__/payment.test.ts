@@ -70,7 +70,7 @@ describe('Payment', () => {
       expect(payment.expiresAt).toBeDefined()
       if (payment.expiresAt) {
         const now = new Date()
-        const expectedExpiry = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+        // Expiry should be ~24 hours from now
         expect(payment.expiresAt.getTime()).toBeGreaterThan(now.getTime())
       }
     })

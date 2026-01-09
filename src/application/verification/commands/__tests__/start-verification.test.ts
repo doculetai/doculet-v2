@@ -8,12 +8,11 @@
  * - Domain event triggering
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { StartVerificationCommand, StartVerificationHandler } from '../start-verification'
 import { Result } from '@/domain/shared/types'
 import { DocumentId } from '@/domain/document/value-objects/document-id'
 import { UserId } from '@/domain/shared/value-objects/user-id'
-import type { IVerificationRepository } from '@/domain/verification/repositories'
 import { AppErrorCodes } from '@/application/shared/errors'
 import { createMockVerificationRepository } from '@/test'
 
@@ -102,7 +101,7 @@ describe('StartVerificationHandler', () => {
         validUserId.value,
         'ai_only'
       )
-      const result = await handler.execute(command)
+      const _result = await handler.execute(command)
 
       // Note: The handler doesn't check save result, but in real implementation it should
       // This test documents current behavior

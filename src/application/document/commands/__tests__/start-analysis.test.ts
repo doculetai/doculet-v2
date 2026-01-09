@@ -8,7 +8,7 @@
  * - Domain event triggering
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { StartAnalysisCommand, StartAnalysisHandler } from '../start-analysis'
 import { Result } from '@/domain/shared/types'
 import { Document } from '@/domain/document/aggregates/document'
@@ -16,7 +16,6 @@ import { DocumentId } from '@/domain/document/value-objects/document-id'
 import { DocumentType } from '@/domain/document/value-objects/document-type'
 import { FileHash } from '@/domain/document/value-objects/file-hash'
 import { UserId } from '@/domain/shared/value-objects/user-id'
-import type { IDocumentRepository } from '@/domain/document/repositories'
 import { AppErrorCodes } from '@/application/shared/errors'
 import { createMockDocumentRepository } from '@/test'
 

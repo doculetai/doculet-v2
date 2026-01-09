@@ -1,48 +1,53 @@
 /**
- * Users List API Route
+ * Users API Routes
  *
- * GET /api/v2/users - List users (admin only)
+ * POST /api/v2/users - Create a new user (admin only)
+ *
+ * This route creates both an auth user and a profile in a single transaction
+ * to prevent orphaned records.
  */
 
 import { NextRequest } from 'next/server'
 import { Result } from '@/domain/shared/types'
 import { getMediator } from '@/application/mediator-instance'
-import { ListUsersQuery } from '@/application/user'
+import { CreateUserCommand } from '@/application/user/commands'
 import {
   requireRole,
+  createdResponse,
   handleError,
-  paginatedResponse,
-  validateQuery,
-  listUsersQuerySchema,
+  validateBody,
 } from '../_shared'
+import { z } from 'zod'
+
+// Request validation schema
+const createUserSchema = z.object({
+  email: z.string().email('Invalid email format'),
+  role: z.enum(['student', 'sponsor', 'university', 'admin']),
+  referralCode: z.string().optional(),
+})
 
 /**
- * GET /api/v2/users
+ * POST /api/v2/users
  *
- * List all users with filtering, sorting, and pagination.
- * Requires admin role.
+ * Create a new user. Admin only.
+ * Creates user with proper domain logic through mediator.
  */
-export async function GET(req: NextRequest) {
+export async function POST(req: NextRequest) {
   try {
+    // Require admin role
     await requireRole(req, 'admin')
-    const params = validateQuery(listUsersQuerySchema, req.nextUrl.searchParams)
+
+    const body = await req.json()
+    const data = validateBody(createUserSchema, body)
 
     const mediator = await getMediator()
-    const result = await mediator.query(
-      new ListUsersQuery(
-        {
-          role: params.role,
-          status: params.status,
-          searchTerm: params.search,
-        },
-        {
-          field: params.sortBy,
-          direction: params.sortOrder,
-        },
-        {
-          page: params.page,
-          limit: params.limit,
-        }
+
+    // Use command to create user with proper domain logic
+    const result = await mediator.send(
+      new CreateUserCommand(
+        data.email,
+        data.role,
+        data.referralCode
       )
     )
 
@@ -50,14 +55,7 @@ export async function GET(req: NextRequest) {
       return handleError(result.error)
     }
 
-    const paginatedResult = result.value as { items: unknown[]; total: number; hasMore: boolean }
-    return paginatedResponse({
-      items: paginatedResult.items,
-      total: paginatedResult.total,
-      page: params.page,
-      limit: params.limit,
-      hasMore: paginatedResult.hasMore,
-    })
+    return createdResponse({ userId: result.value })
   } catch (error) {
     return handleError(error)
   }

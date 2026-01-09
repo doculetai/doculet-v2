@@ -8,7 +8,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { studentKeys, adminKeys, sponsorKeys } from '@/interface/api/query-keys'
+import { studentKeys, adminKeys } from '@/interface/api/query-keys'
 
 // Import types from application layer DTOs - NO DUPLICATE DEFINITIONS
 import type {

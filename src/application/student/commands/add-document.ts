@@ -68,10 +68,11 @@ export class AddDocumentHandler
       return Result.fail(
         new ApplicationError(
           AppErrorCodes.APP_VALIDATION_ERROR,
-          'Invalid student ID format'
+          'Invalid student ID'
         )
       )
     }
+    const studentId = studentIdResult.value
 
     // 2. Validate document ID
     const documentIdResult = DocumentId.create(command.documentId)
@@ -86,7 +87,7 @@ export class AddDocumentHandler
 
     // 3. Load the student
     const studentResult = await this.studentRepository.findById(
-      studentIdResult.value
+      studentId
     )
     if (!Result.isOk(studentResult)) {
       return Result.fail(
@@ -115,7 +116,7 @@ export class AddDocumentHandler
     const document = documentResult.value
 
     // 5. Verify document belongs to the student (StudentId = UserId)
-    if (!document.userId.equals(student.id)) {
+    if (document.userId.value !== student.id.toString()) {
       return Result.fail(
         new ApplicationError(
           AppErrorCodes.APP_UNAUTHORIZED,

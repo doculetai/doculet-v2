@@ -9,12 +9,9 @@
  * - Error handling
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { CreateUserCommand, CreateUserHandler } from '../create-user'
 import { Result } from '@/domain/shared/types'
-import { User } from '@/domain/user/aggregates/user'
-import { Email, UserRole } from '@/domain/user/value-objects'
-import type { IUserRepository } from '@/domain/user/repositories'
 import { AppErrorCodes } from '@/application/shared/errors'
 import { createMockUserRepository } from '@/test'
 
@@ -30,7 +27,7 @@ describe('CreateUserHandler', () => {
   describe('execute', () => {
     it('should create a new user successfully', async () => {
       mockRepository.existsByEmail.mockResolvedValue(false)
-      mockRepository.save.mockImplementation(async (user) => {
+      mockRepository.save.mockImplementation(async (_user) => {
         return Result.ok(undefined)
       })
 

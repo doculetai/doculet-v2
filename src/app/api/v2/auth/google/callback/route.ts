@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
   logger.debug('OAuth code received, proceeding with exchange', { codeLength: code.length })
 
   // Create response that we'll add cookies to
-  let response = NextResponse.redirect(new URL(redirectTo, getBaseUrl(req)))
+  const response = NextResponse.redirect(new URL(redirectTo, getBaseUrl(req)))
 
   // Create Supabase client that writes cookies to our response
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
@@ -292,9 +292,11 @@ export async function GET(req: NextRequest) {
     }
 
     // Determine redirect path
-    const finalRedirectPath = profile?.role
-      ? getDefaultRedirectPath(profile.role)
-      : redirectTo
+    const finalRedirectPath = isNewUser && req.nextUrl.searchParams.get('redirect_to')
+      ? redirectTo
+      : profile?.role
+        ? getDefaultRedirectPath(profile.role)
+        : redirectTo
 
     logger.info('Google OAuth callback completed successfully', {
       userId: user.id,

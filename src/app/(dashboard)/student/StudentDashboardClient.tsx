@@ -384,6 +384,11 @@ export function StudentDashboardClient({ initialData, user: _user, children }: S
                 Request Verification
               </Button>
             </Link>
+            <Link href="/student/brex-dashboard">
+              <Button variant="secondary" size="lg">
+                New Dashboard
+              </Button>
+            </Link>
           </div>
         </div>
       </section>

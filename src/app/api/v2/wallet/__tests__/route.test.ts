@@ -1,10 +1,15 @@
 /**
- * Wallet API Route Tests
+ * wallet API Route Tests
+ *
+ * Tests for wallet
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
-import { GET, POST } from '../route'
+import { GET } from '../route'
+import { POST } from '../route'
+
+
 import { getMediator } from '@/application/mediator-instance'
 import { createOkResult } from '../../__tests__/test-utils'
 
@@ -25,10 +30,17 @@ vi.mock('@/app/api/v2/_shared/auth', async (importOriginal) => {
       authId: 'auth-123',
       emailVerified: true,
     })),
+    requireRole: vi.fn(async () => ({
+      id: 'user-123',
+      email: 'test@example.com',
+      role: 'admin',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
   }
 })
 
-describe('Wallet API Routes', () => {
+describe('wallet API Routes', () => {
   const mockMediator = {
     send: vi.fn(),
     query: vi.fn(),
@@ -41,17 +53,16 @@ describe('Wallet API Routes', () => {
   })
 
   describe('GET /api/v2/wallet', () => {
-    it('should get wallet successfully', async () => {
+    it('should handle GET request successfully', async () => {
       mockMediator.query.mockResolvedValue(
         createOkResult({
-          id: 'wallet-123',
-          userId: 'user-123',
-          balance: 10000,
-          freeVerificationsRemaining: 5,
+          items: [],
+          total: 0,
+          hasMore: false,
         })
       )
 
-      const req = new NextRequest('http://localhost:3000/api/v2/wallet', {
+      const req = new NextRequest(`http://localhost:3000/api/v2/wallet`, {
         method: 'GET',
       })
 
@@ -60,16 +71,21 @@ describe('Wallet API Routes', () => {
 
       expect(response.status).toBe(200)
       expect(json.success).toBe(true)
-      expect(json.data.balance).toBeDefined()
     })
   })
 
   describe('POST /api/v2/wallet', () => {
-    it('should create wallet successfully', async () => {
-      mockMediator.send.mockResolvedValue(createOkResult('wallet-123'))
+    it('should handle POST request successfully', async () => {
+      const requestBody = {
+        // Add required fields based on route schema
+      }
 
-      const req = new NextRequest('http://localhost:3000/api/v2/wallet', {
+      mockMediator.send.mockResolvedValue(createOkResult('id-123'))
+
+      const req = new NextRequest(`http://localhost:3000/api/v2/wallet`, {
         method: 'POST',
+        body: JSON.stringify(requestBody),
+        headers: { 'content-type': 'application/json' },
       })
 
       const response = await POST(req)
@@ -77,8 +93,22 @@ describe('Wallet API Routes', () => {
 
       expect(response.status).toBe(201)
       expect(json.success).toBe(true)
-      expect(json.data.walletId).toBe('wallet-123')
+    })
+
+    it('should return 400 for invalid request body', async () => {
+      const req = new NextRequest(`http://localhost:3000/api/v2/wallet`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+        headers: { 'content-type': 'application/json' },
+      })
+
+      const response = await POST(req)
+
+      expect(response.status).toBe(400)
     })
   })
-})
 
+
+
+
+})

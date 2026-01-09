@@ -12,7 +12,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Wallet } from '../wallet'
 import { UserId } from '@/domain/shared/value-objects/user-id'
-import { CreditAmount } from '../../value-objects/credit-amount'
 import { TransactionType } from '../../value-objects/transaction-type'
 import {
   WalletCreatedEvent,

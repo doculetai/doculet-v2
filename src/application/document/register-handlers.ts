@@ -101,7 +101,7 @@ export function registerDocumentHandlers(mediator: SimpleMediator, deps: Documen
 
   if (deps.supabaseClient) {
     const supabaseClient = deps.supabaseClient;
-    mediator.registerCommandHandler('document.getAllDocuments', () => new GetAllDocumentsHandler(supabaseClient));
-    mediator.registerCommandHandler('document.getSystemDocumentStatistics', () => new GetSystemDocumentStatisticsHandler(supabaseClient));
+    mediator.registerQueryHandler('document.getAllDocuments', () => new GetAllDocumentsHandler(supabaseClient));
+    mediator.registerQueryHandler('document.getSystemDocumentStatistics', () => new GetSystemDocumentStatisticsHandler(supabaseClient));
   }
 }

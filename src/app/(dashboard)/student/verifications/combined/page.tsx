@@ -69,6 +69,7 @@ export default function CombinedVerificationPage() {
   // Load data on mount
   useEffect(() => {
     fetchVerification()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [includeMono])
 
   if (isLoading && !verificationData) {

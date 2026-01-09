@@ -204,7 +204,7 @@ export default function AdminFeaturesPage() {
   // Kept for future use
   void useDeleteFeatureFlag()
 
-  const flags = flagsData?.items ?? []
+  const flags = useMemo(() => flagsData?.items ?? [], [flagsData?.items])
   const filteredFlags = flags // API handles filtering
 
   // Stats

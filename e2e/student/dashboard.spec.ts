@@ -132,7 +132,7 @@ test.describe('Student Dashboard', () => {
     const loadingIndicator = page.locator('[class*="loading"], [class*="skeleton"], [class*="spinner"], [aria-busy="true"]').first();
     
     // Loading should appear briefly, then disappear
-    const wasLoading = await loadingIndicator.isVisible().catch(() => false);
+    const _wasLoading = await loadingIndicator.isVisible().catch(() => false);
     
     // Wait for content to load
     await page.waitForLoadState('networkidle');

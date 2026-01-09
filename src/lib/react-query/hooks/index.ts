@@ -138,6 +138,20 @@ export type {
   AdminFraudListResponse,
 } from './admin-fraud'
 
+// Admin Fraud Rules
+export {
+  useFraudRules,
+  useCreateFraudRule,
+  useUpdateFraudRule,
+  useDeleteFraudRule,
+  fraudRulesKeys,
+} from './admin-fraud-rules'
+export type {
+  FraudRule,
+  CreateFraudRuleData,
+  UpdateFraudRuleData,
+} from './admin-fraud-rules'
+
 // Admin Analytics
 export {
   useAdminAnalytics,
@@ -277,6 +291,7 @@ export {
   useAdminUserStats,
   useActivateUser,
   useDeactivateUser,
+  useSuspendUser,
   useChangeUserRole,
 } from './admin-users'
 export type {

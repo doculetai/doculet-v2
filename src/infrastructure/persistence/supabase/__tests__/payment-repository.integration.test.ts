@@ -22,7 +22,7 @@ import { createMockSupabaseClient } from '@/test/setup'
 const TEST_PREFIX = 'test-integration-pay'
 
 // Helper to generate unique test IDs
-function generateTestId(): string {
+function _generateTestId(): string {
   return `${TEST_PREFIX}-${crypto.randomUUID()}`
 }
 

@@ -2,9 +2,11 @@
  * Attestation Domain Events
  *
  * Events emitted by the Attestation aggregate during the attestation workflow.
+ * Using composition pattern instead of class inheritance to work around
+ * webpack bundling issues.
  */
 
-import { BaseDomainEvent } from '@/domain/shared/entities/aggregate-root'
+import { BaseDomainEvent, type DomainEvent } from '@/domain/shared/entities/aggregate-root'
 import type { AttestationStatusType } from '../value-objects/attestation-status'
 
 interface AttestationEventProps {
@@ -16,12 +18,34 @@ interface AttestationEventProps {
 /**
  * Attestation created event
  */
-export class AttestationCreatedEvent extends BaseDomainEvent {
+export class AttestationCreatedEvent implements DomainEvent {
   readonly eventType = 'attestation.created' as const
   readonly sponsorshipId: string
   readonly documentId: string
   readonly sponsorId: string
   readonly studentId: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorshipId: this.sponsorshipId,
+      documentId: this.documentId,
+      sponsorId: this.sponsorId,
+      studentId: this.studentId,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -31,7 +55,7 @@ export class AttestationCreatedEvent extends BaseDomainEvent {
       studentId: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorshipId = props.sponsorshipId
     this.documentId = props.documentId
     this.sponsorId = props.sponsorId
@@ -42,12 +66,34 @@ export class AttestationCreatedEvent extends BaseDomainEvent {
 /**
  * Attestation signed event
  */
-export class AttestationSignedEvent extends BaseDomainEvent {
+export class AttestationSignedEvent implements DomainEvent {
   readonly eventType = 'attestation.signed' as const
   readonly sponsorId: string
   readonly documentId: string
   readonly signedAt: string
   readonly ipAddress?: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      sponsorId: this.sponsorId,
+      documentId: this.documentId,
+      signedAt: this.signedAt,
+      ipAddress: this.ipAddress,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -57,7 +103,7 @@ export class AttestationSignedEvent extends BaseDomainEvent {
       ipAddress?: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.sponsorId = props.sponsorId
     this.documentId = props.documentId
     this.signedAt = props.signedAt
@@ -68,11 +114,32 @@ export class AttestationSignedEvent extends BaseDomainEvent {
 /**
  * Attestation approved event
  */
-export class AttestationApprovedEvent extends BaseDomainEvent {
+export class AttestationApprovedEvent implements DomainEvent {
   readonly eventType = 'attestation.approved' as const
   readonly approvedBy: string
   readonly documentId: string
   readonly notes?: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      approvedBy: this.approvedBy,
+      documentId: this.documentId,
+      notes: this.notes,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -81,7 +148,7 @@ export class AttestationApprovedEvent extends BaseDomainEvent {
       notes?: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.approvedBy = props.approvedBy
     this.documentId = props.documentId
     this.notes = props.notes
@@ -91,12 +158,34 @@ export class AttestationApprovedEvent extends BaseDomainEvent {
 /**
  * Attestation flagged for fraud event
  */
-export class AttestationFraudFlaggedEvent extends BaseDomainEvent {
+export class AttestationFraudFlaggedEvent implements DomainEvent {
   readonly eventType = 'attestation.fraud_flagged' as const
   readonly documentId: string
   readonly flaggedBy: string
   readonly flagReasons: string[]
   readonly riskScore?: number
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      documentId: this.documentId,
+      flaggedBy: this.flaggedBy,
+      flagReasons: this.flagReasons,
+      riskScore: this.riskScore,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -106,7 +195,7 @@ export class AttestationFraudFlaggedEvent extends BaseDomainEvent {
       riskScore?: number
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.documentId = props.documentId
     this.flaggedBy = props.flaggedBy
     this.flagReasons = props.flagReasons
@@ -117,11 +206,32 @@ export class AttestationFraudFlaggedEvent extends BaseDomainEvent {
 /**
  * Attestation rejected event
  */
-export class AttestationRejectedEvent extends BaseDomainEvent {
+export class AttestationRejectedEvent implements DomainEvent {
   readonly eventType = 'attestation.rejected' as const
   readonly rejectedBy: string
   readonly documentId: string
   readonly reason: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      rejectedBy: this.rejectedBy,
+      documentId: this.documentId,
+      reason: this.reason,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -130,7 +240,7 @@ export class AttestationRejectedEvent extends BaseDomainEvent {
       reason: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.rejectedBy = props.rejectedBy
     this.documentId = props.documentId
     this.reason = props.reason
@@ -140,10 +250,30 @@ export class AttestationRejectedEvent extends BaseDomainEvent {
 /**
  * Attestation expired event
  */
-export class AttestationExpiredEvent extends BaseDomainEvent {
+export class AttestationExpiredEvent implements DomainEvent {
   readonly eventType = 'attestation.expired' as const
   readonly documentId: string
   readonly expiredAt: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      documentId: this.documentId,
+      expiredAt: this.expiredAt,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -151,7 +281,7 @@ export class AttestationExpiredEvent extends BaseDomainEvent {
       expiredAt: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.documentId = props.documentId
     this.expiredAt = props.expiredAt
   }
@@ -160,11 +290,32 @@ export class AttestationExpiredEvent extends BaseDomainEvent {
 /**
  * Attestation status changed event
  */
-export class AttestationStatusChangedEvent extends BaseDomainEvent {
+export class AttestationStatusChangedEvent implements DomainEvent {
   readonly eventType = 'attestation.status_changed' as const
   readonly previousStatus: AttestationStatusType
   readonly newStatus: AttestationStatusType
   readonly changedBy?: string
+
+  private readonly _base: BaseDomainEvent
+
+  get eventId(): string { return this._base.eventId }
+  get occurredAt(): Date { return this._base.occurredAt }
+  get aggregateId(): string { return this._base.aggregateId }
+  get aggregateType(): string { return this._base.aggregateType }
+  get correlationId(): string | undefined { return this._base.correlationId }
+  get causationId(): string | undefined { return this._base.causationId }
+  get version(): number | undefined { return this._base.version }
+  get schemaVersion(): number { return this._base.schemaVersion }
+
+  toJSON(): Record<string, unknown> {
+    return {
+      ...this._base.toJSON(),
+      eventType: this.eventType,
+      previousStatus: this.previousStatus,
+      newStatus: this.newStatus,
+      changedBy: this.changedBy,
+    }
+  }
 
   constructor(
     props: AttestationEventProps & {
@@ -173,7 +324,7 @@ export class AttestationStatusChangedEvent extends BaseDomainEvent {
       changedBy?: string
     }
   ) {
-    super(props)
+    this._base = new BaseDomainEvent(props)
     this.previousStatus = props.previousStatus
     this.newStatus = props.newStatus
     this.changedBy = props.changedBy

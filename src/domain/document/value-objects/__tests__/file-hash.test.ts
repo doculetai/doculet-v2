@@ -8,8 +8,8 @@
  * - Value object equality works correctly
  */
 
-import { describe, it, expect, vi } from 'vitest'
-import { FileHash, HASH_ALGORITHMS } from '../file-hash'
+import { describe, it, expect } from 'vitest'
+import { FileHash } from '../file-hash'
 import { Result } from '@/domain/shared/types'
 import { ValidationError } from '@/domain/shared/errors'
 

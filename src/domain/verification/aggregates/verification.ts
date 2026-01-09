@@ -1,23 +1,27 @@
 /**
  * Verification Aggregate Root
  *
- * The core domain model for document verification.
- * Orchestrates the verification process, calculates trust scores,
- * and manages fraud detection across multiple verification tiers.
+ * Manages the lifecycle of a document verification process.
+ *
+ * Invariants:
+ * - Status transitions must follow the state machine
+ * - Cannot modify final (terminal) verifications
+ * - Trust score must be set before completion
+ * - Results must be recorded before final status
  */
 
-import { AggregateRoot, type AuditInfo, createAuditInfo, updateAuditInfo } from '@/domain/shared/entities/aggregate-root'
-import { TrustScore, type TrustFactor } from '@/domain/shared/value-objects/trust-score'
-import { VerificationTier } from '@/domain/shared/value-objects/verification-tier'
-import { RiskLevel } from '@/domain/shared/value-objects/risk-level'
-import { Result } from '@/domain/shared/types/result'
-import { InvalidStateTransitionError } from '@/domain/shared/errors/domain-errors'
+import { AggregateRoot, createAuditInfo, updateAuditInfo, type AuditInfo } from '@/domain/shared/entities/aggregate-root'
 import { UserId } from '@/domain/shared/value-objects/user-id'
-
+import { Result } from '@/domain/shared/types'
+import { ValidationError, InvalidStateTransitionError, GenericDomainError } from '@/domain/shared/errors'
+import { TrustScore } from '@/domain/shared/value-objects/trust-score'
+import { RiskLevel } from '@/domain/shared/value-objects/risk-level'
+import { VerificationTier } from '@/domain/shared/value-objects/verification-tier'
 import { VerificationId } from '../value-objects/verification-id'
-import { VerificationStatus } from '../value-objects/verification-status'
+import { VerificationStatus, type VerificationStatusType } from '../value-objects/verification-status'
+import { DocumentId } from '@/domain/document/value-objects/document-id'
 import { VerificationResult, type VerificationStepType } from '../entities/verification-result'
-import { FraudSignal, FRAUD_SIGNAL_WEIGHTS } from '../entities/fraud-signal'
+import { FraudSignal } from '../entities/fraud-signal'
 import {
   VerificationStartedEvent,
   VerificationStepCompletedEvent,
@@ -29,82 +33,104 @@ import {
   VerificationStatusChangedEvent,
 } from '../events/verification-events'
 
-/**
- * Document ID type (referenced from Document context)
- */
-interface DocumentId {
-  value: string
-}
+// ============================================================================
+// Types
+// ============================================================================
 
-/**
- * Props for creating a new Verification
- */
 interface CreateVerificationProps {
   documentId: DocumentId
   userId: UserId
   tier: VerificationTier
+  institutionId?: string
 }
 
-/**
- * Props for reconstituting a Verification from persistence
- */
-interface ReconstituteVerificationProps {
+interface ReconstitutedVerificationProps {
   id: VerificationId
   documentId: DocumentId
   userId: UserId
-  tier: VerificationTier
+  institutionId: string | null
   status: VerificationStatus
+  tier: VerificationTier
   trustScore: TrustScore | null
-  riskLevel: RiskLevel
+  riskLevel: RiskLevel | null
   results: VerificationResult[]
   fraudSignals: FraudSignal[]
+  requiresManualReview: boolean
   rejectionReason: string | null
   certificateId: string | null
   expiresAt: Date | null
-  audit: AuditInfo
+  completedAt: Date | null
+  auditInfo: AuditInfo
   version: number
 }
 
-/**
- * Verification Aggregate Root
- */
+// ============================================================================
+// Verification Aggregate
+// ============================================================================
+
 export class Verification extends AggregateRoot<VerificationId> {
   private _documentId: DocumentId
   private _userId: UserId
-  private _tier: VerificationTier
+  private _institutionId: string | null
   private _status: VerificationStatus
+  private _tier: VerificationTier
   private _trustScore: TrustScore | null
-  private _riskLevel: RiskLevel
+  private _riskLevel: RiskLevel | null
   private _results: VerificationResult[]
   private _fraudSignals: FraudSignal[]
+  private _requiresManualReview: boolean
   private _rejectionReason: string | null
   private _certificateId: string | null
   private _expiresAt: Date | null
-  private _audit: AuditInfo
-
-  private constructor(props: ReconstituteVerificationProps) {
-    super(props.id, props.version)
-    this._documentId = props.documentId
-    this._userId = props.userId
-    this._tier = props.tier
-    this._status = props.status
-    this._trustScore = props.trustScore
-    this._riskLevel = props.riskLevel
-    this._results = props.results
-    this._fraudSignals = props.fraudSignals
-    this._rejectionReason = props.rejectionReason
-    this._certificateId = props.certificateId
-    this._expiresAt = props.expiresAt
-    this._audit = props.audit
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // Getters
-  // ─────────────────────────────────────────────────────────────
+  private _completedAt: Date | null
+  private _auditInfo: AuditInfo
 
   protected get aggregateType(): string {
     return 'Verification'
   }
+
+  private constructor(
+    id: VerificationId,
+    props: {
+      documentId: DocumentId
+      userId: UserId
+      institutionId: string | null
+      status: VerificationStatus
+      tier: VerificationTier
+      trustScore: TrustScore | null
+      riskLevel: RiskLevel | null
+      results: VerificationResult[]
+      fraudSignals: FraudSignal[]
+      requiresManualReview: boolean
+      rejectionReason: string | null
+      certificateId: string | null
+      expiresAt: Date | null
+      completedAt: Date | null
+      auditInfo: AuditInfo
+    },
+    version: number = 0
+  ) {
+    super(id, version)
+    this._documentId = props.documentId
+    this._userId = props.userId
+    this._institutionId = props.institutionId
+    this._status = props.status
+    this._tier = props.tier
+    this._trustScore = props.trustScore
+    this._riskLevel = props.riskLevel
+    this._results = props.results
+    this._fraudSignals = props.fraudSignals
+    this._requiresManualReview = props.requiresManualReview
+    this._rejectionReason = props.rejectionReason
+    this._certificateId = props.certificateId
+    this._expiresAt = props.expiresAt
+    this._completedAt = props.completedAt
+    this._auditInfo = props.auditInfo
+  }
+
+  // ============================================================================
+  // Getters
+  // ============================================================================
 
   get documentId(): DocumentId {
     return this._documentId
@@ -114,28 +140,36 @@ export class Verification extends AggregateRoot<VerificationId> {
     return this._userId
   }
 
-  get tier(): VerificationTier {
-    return this._tier
+  get institutionId(): string | null {
+    return this._institutionId
   }
 
   get status(): VerificationStatus {
     return this._status
   }
 
+  get tier(): VerificationTier {
+    return this._tier
+  }
+
   get trustScore(): TrustScore | null {
     return this._trustScore
   }
 
-  get riskLevel(): RiskLevel {
+  get riskLevel(): RiskLevel | null {
     return this._riskLevel
   }
 
-  get results(): ReadonlyArray<VerificationResult> {
-    return [...this._results]
+  get results(): readonly VerificationResult[] {
+    return this._results
   }
 
-  get fraudSignals(): ReadonlyArray<FraudSignal> {
-    return [...this._fraudSignals]
+  get fraudSignals(): readonly FraudSignal[] {
+    return this._fraudSignals
+  }
+
+  get requiresManualReview(): boolean {
+    return this._requiresManualReview
   }
 
   get rejectionReason(): string | null {
@@ -150,90 +184,175 @@ export class Verification extends AggregateRoot<VerificationId> {
     return this._expiresAt
   }
 
-  get audit(): AuditInfo {
-    return this._audit
+  get completedAt(): Date | null {
+    return this._completedAt
   }
 
-  // ─────────────────────────────────────────────────────────────
-  // Factory Methods
-  // ─────────────────────────────────────────────────────────────
+  get auditInfo(): AuditInfo {
+    return { ...this._auditInfo }
+  }
 
-  /**
-   * Create a new verification
-   */
-  static create(props: CreateVerificationProps): Verification {
-    const verification = new Verification({
-      id: VerificationId.generate(),
+  get isTerminal(): boolean {
+    return this._status.isFinal()
+  }
+
+  get canBeModified(): boolean {
+    return !this.isTerminal
+  }
+
+  get isSuccessful(): boolean {
+    return this._status.isSuccessful()
+  }
+
+  get hasFraudSignals(): boolean {
+    return this._fraudSignals.length > 0
+  }
+
+  get highSeverityFraudSignals(): FraudSignal[] {
+    return this._fraudSignals.filter(
+      (s) => s.severity.value === 'critical' || s.severity.value === 'high'
+    )
+  }
+
+  // ============================================================================
+  // Factory Methods
+  // ============================================================================
+
+  static create(props: CreateVerificationProps): Result<Verification, ValidationError> {
+    if (!props.documentId) {
+      return Result.fail(new ValidationError('Document ID is required', 'documentId'))
+    }
+
+    if (!props.userId) {
+      return Result.fail(new ValidationError('User ID is required', 'userId'))
+    }
+
+    if (!props.tier) {
+      return Result.fail(new ValidationError('Verification tier is required', 'tier'))
+    }
+
+    const id = VerificationId.generate()
+    const auditInfo = createAuditInfo(props.userId.value)
+
+    const verification = new Verification(id, {
       documentId: props.documentId,
       userId: props.userId,
-      tier: props.tier,
+      institutionId: props.institutionId ?? null,
       status: VerificationStatus.PENDING,
+      tier: props.tier,
       trustScore: null,
-      riskLevel: RiskLevel.LOW,
+      riskLevel: null,
       results: [],
       fraudSignals: [],
+      requiresManualReview: false,
       rejectionReason: null,
       certificateId: null,
       expiresAt: null,
-      audit: createAuditInfo(props.userId.value),
-      version: 0,
+      completedAt: null,
+      auditInfo,
     })
 
-    verification.addDomainEvent(
-      new VerificationStartedEvent({
-        aggregateId: verification.id.value,
-        aggregateType: 'Verification',
-        version: 0,
-        documentId: props.documentId.value,
-        userId: props.userId.value,
-        tier: props.tier.value,
-      })
+    return Result.ok(verification)
+  }
+
+  static reconstitute(props: ReconstitutedVerificationProps): Verification {
+    return new Verification(
+      props.id,
+      {
+        documentId: props.documentId,
+        userId: props.userId,
+        institutionId: props.institutionId,
+        status: props.status,
+        tier: props.tier,
+        trustScore: props.trustScore,
+        riskLevel: props.riskLevel,
+        results: props.results,
+        fraudSignals: props.fraudSignals,
+        requiresManualReview: props.requiresManualReview,
+        rejectionReason: props.rejectionReason,
+        certificateId: props.certificateId,
+        expiresAt: props.expiresAt,
+        completedAt: props.completedAt,
+        auditInfo: props.auditInfo,
+      },
+      props.version
     )
-
-    return verification
   }
 
-  /**
-   * Reconstitute from persistence
-   */
-  static reconstitute(props: ReconstituteVerificationProps): Verification {
-    return new Verification(props)
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // Commands (State-changing operations)
-  // ─────────────────────────────────────────────────────────────
+  // ============================================================================
+  // Commands
+  // ============================================================================
 
   /**
    * Start the verification process
    */
-  start(): Result<void, InvalidStateTransitionError> {
-    const newStatus = VerificationStatus.IN_PROGRESS
-
-    if (!this._status.canTransitionTo(newStatus)) {
+  start(): Result<void, InvalidStateTransitionError | GenericDomainError> {
+    if (!this._status.isPending()) {
       return Result.fail(
         new InvalidStateTransitionError(
           this._status.value,
-          newStatus.value,
-          'Cannot start verification from current state'
+          'in_progress',
+          'Verification can only be started from pending status'
         )
       )
     }
 
-    this.transitionStatus(newStatus)
+    if (!this._status.canTransitionTo(VerificationStatus.IN_PROGRESS)) {
+      return Result.fail(
+        new InvalidStateTransitionError(
+          this._status.value,
+          'in_progress',
+          'Invalid state transition'
+        )
+      )
+    }
+
+    const previousStatus = this._status.value
+    this._status = VerificationStatus.IN_PROGRESS
+    this._auditInfo = updateAuditInfo(this._auditInfo)
+
+    this.addDomainEvent(
+      new VerificationStatusChangedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        previousStatus,
+        newStatus: this._status.value,
+      })
+    )
+
+    this.addDomainEvent(
+      new VerificationStartedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        tier: this._tier.value,
+      })
+    )
+
     return Result.ok(undefined)
   }
 
   /**
    * Record a verification step result
    */
-  recordResult(result: VerificationResult): void {
+  recordResult(result: VerificationResult): Result<void, GenericDomainError> {
+    if (this.isTerminal) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Cannot record result for terminal verification')
+      )
+    }
+
     this._results.push(result)
-    this._audit = updateAuditInfo(this._audit)
+    this._auditInfo = updateAuditInfo(this._auditInfo)
 
     this.addDomainEvent(
       new VerificationStepCompletedEvent({
-        aggregateId: this.id.value,
+        aggregateId: this._id.value,
         aggregateType: 'Verification',
         version: this.version,
         documentId: this._documentId.value,
@@ -244,159 +363,47 @@ export class Verification extends AggregateRoot<VerificationId> {
       })
     )
 
-    // Auto-transition status based on completed steps
-    this.updateStatusFromResults()
+    // Advance status based on result type
+    this.advanceStatusBasedOnResult(result)
+
+    return Result.ok(undefined)
   }
 
   /**
    * Record a fraud signal
    */
-  recordFraudSignal(signal: FraudSignal): void {
-    this._fraudSignals.push(signal)
-    this._audit = updateAuditInfo(this._audit)
-
-    // Recalculate risk level
-    this.recalculateRiskLevel()
-
-    // Emit fraud detected event if this is a significant signal
-    if (signal.severity.isDangerous()) {
-      this.addDomainEvent(
-        new FraudDetectedEvent({
-          aggregateId: this.id.value,
-          aggregateType: 'Verification',
-          version: this.version,
-          documentId: this._documentId.value,
-          userId: this._userId.value,
-          signals: this._fraudSignals.map((s) => ({
-            type: s.signalType,
-            severity: s.severity.value,
-            description: s.description,
-          })),
-          overallRiskLevel: this._riskLevel.value,
-          requiresManualReview: this._riskLevel.requiresManualReview(),
-        })
-      )
-    }
-  }
-
-  /**
-   * Calculate the final trust score
-   */
-  calculateTrustScore(): TrustScore {
-    const factors: TrustFactor[] = []
-
-    // AI Analysis factor
-    const aiResults = this._results.filter((r) => r.isAIResult())
-    if (aiResults.length > 0) {
-      const avgAiScore = aiResults.reduce((sum, r) => sum + r.confidence.value, 0) / aiResults.length
-      factors.push({
-        name: 'AI Analysis',
-        weight: 0.4,
-        score: avgAiScore,
-        maxScore: 100,
-      })
-    }
-
-    // Bank Verification factor
-    const bankResults = this._results.filter((r) => r.isBankResult() && r.success)
-    if (this._tier.requiresBankVerification()) {
-      const bankScore = bankResults.length > 0
-        ? bankResults.reduce((sum, r) => sum + r.confidence.value, 0) / bankResults.length
-        : 0
-      factors.push({
-        name: 'Bank Verification',
-        weight: 0.35,
-        score: bankScore,
-        maxScore: 100,
-      })
-    }
-
-    // Identity Verification factor
-    const identityResults = this._results.filter((r) => r.isIdentityResult() && r.success)
-    if (this._tier.requiresIdentityVerification()) {
-      const identityScore = identityResults.length > 0
-        ? identityResults.reduce((sum, r) => sum + r.confidence.value, 0) / identityResults.length
-        : 0
-      factors.push({
-        name: 'Identity Verification',
-        weight: 0.25,
-        score: identityScore,
-        maxScore: 100,
-      })
-    }
-
-    // Fraud penalty
-    if (this._fraudSignals.length > 0) {
-      const fraudPenalty = this.calculateFraudPenalty()
-      factors.push({
-        name: 'Fraud Penalty',
-        weight: fraudPenalty,
-        score: 0,
-        maxScore: 100,
-      })
-    }
-
-    this._trustScore = TrustScore.calculate(factors)
-    this._riskLevel = RiskLevel.fromTrustScore(this._trustScore.value)
-    this._audit = updateAuditInfo(this._audit)
-
-    this.addDomainEvent(
-      new TrustScoreCalculatedEvent({
-        aggregateId: this.id.value,
-        aggregateType: 'Verification',
-        version: this.version,
-        documentId: this._documentId.value,
-        userId: this._userId.value,
-        trustScore: this._trustScore.value,
-        riskLevel: this._riskLevel.value,
-        confidenceLevel: this._trustScore.confidenceLevel,
-      })
-    )
-
-    return this._trustScore
-  }
-
-  /**
-   * Complete the verification successfully
-   */
-  complete(certificateId?: string): Result<void, InvalidStateTransitionError> {
-    const newStatus = VerificationStatus.VERIFIED
-
-    if (!this._status.canTransitionTo(newStatus)) {
+  recordFraudSignal(signal: FraudSignal): Result<void, GenericDomainError> {
+    if (this.isTerminal) {
       return Result.fail(
-        new InvalidStateTransitionError(
-          this._status.value,
-          newStatus.value,
-          'Cannot complete verification from current state'
-        )
+        new GenericDomainError('Verification', 'Cannot record fraud signal for terminal verification')
       )
     }
 
-    // Calculate final score if not done
-    if (!this._trustScore) {
-      this.calculateTrustScore()
+    this._fraudSignals.push(signal)
+
+    // Auto-flag for manual review if high severity
+    if (signal.severity.value === 'critical' || signal.severity.value === 'high') {
+      this._requiresManualReview = true
     }
 
-    // Check if score meets minimum threshold
-    if (this._trustScore && this._trustScore.value < 50) {
-      return this.reject('Trust score below minimum threshold')
-    }
-
-    this._certificateId = certificateId ?? null
-    this._expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000) // 1 year
-    this.transitionStatus(newStatus)
+    this._auditInfo = updateAuditInfo(this._auditInfo)
 
     this.addDomainEvent(
-      new VerificationCompletedEvent({
-        aggregateId: this.id.value,
+      new FraudDetectedEvent({
+        aggregateId: this._id.value,
         aggregateType: 'Verification',
         version: this.version,
         documentId: this._documentId.value,
         userId: this._userId.value,
-        trustScore: this._trustScore?.value ?? 0,
-        riskLevel: this._riskLevel.value,
-        tier: this._tier.value,
-        certificateId: this._certificateId ?? undefined,
+        signals: [
+          {
+            type: signal.signalType,
+            severity: signal.severity.value,
+            description: signal.description,
+          },
+        ],
+        overallRiskLevel: this._riskLevel?.value ?? 'medium',
+        requiresManualReview: this._requiresManualReview,
       })
     )
 
@@ -404,33 +411,157 @@ export class Verification extends AggregateRoot<VerificationId> {
   }
 
   /**
-   * Reject the verification
+   * Calculate and set trust score
    */
-  reject(reason: string): Result<void, InvalidStateTransitionError> {
-    const newStatus = VerificationStatus.REJECTED
+  calculateTrustScore(
+    score: TrustScore,
+    riskLevel: RiskLevel
+  ): Result<void, GenericDomainError> {
+    if (this.isTerminal) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Cannot calculate trust score for terminal verification')
+      )
+    }
 
-    if (!this._status.canTransitionTo(newStatus)) {
+    this._trustScore = score
+    this._riskLevel = riskLevel
+    this._auditInfo = updateAuditInfo(this._auditInfo)
+
+    const confidenceLevel =
+      score.value >= 80
+        ? 'high'
+        : score.value >= 60
+          ? 'medium'
+          : score.value >= 40
+            ? 'low'
+            : 'very_low'
+
+    this.addDomainEvent(
+      new TrustScoreCalculatedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        trustScore: score.value,
+        riskLevel: riskLevel.value,
+        confidenceLevel,
+      })
+    )
+
+    return Result.ok(undefined)
+  }
+
+  /**
+   * Complete verification successfully
+   */
+  complete(certificateId?: string): Result<void, InvalidStateTransitionError | GenericDomainError> {
+    if (this.isTerminal) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Verification is already in a terminal state')
+      )
+    }
+
+    if (!this._trustScore) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Cannot complete verification without trust score')
+      )
+    }
+
+    if (!this._status.canTransitionTo(VerificationStatus.VERIFIED)) {
       return Result.fail(
         new InvalidStateTransitionError(
           this._status.value,
-          newStatus.value,
-          'Cannot reject verification from current state'
+          'verified',
+          `Cannot transition from ${this._status.value} to verified`
         )
       )
     }
 
+    const previousStatus = this._status.value
+    this._status = VerificationStatus.VERIFIED
+    this._completedAt = new Date()
+    this._certificateId = certificateId ?? null
+    // Set expiration to 1 year from now
+    this._expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    this._auditInfo = updateAuditInfo(this._auditInfo)
+
+    this.addDomainEvent(
+      new VerificationStatusChangedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        previousStatus,
+        newStatus: this._status.value,
+      })
+    )
+
+    this.addDomainEvent(
+      new VerificationCompletedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        trustScore: this._trustScore.value,
+        riskLevel: this._riskLevel?.value ?? 'low',
+        tier: this._tier.value,
+        certificateId,
+      })
+    )
+
+    return Result.ok(undefined)
+  }
+
+  /**
+   * Reject verification
+   */
+  reject(reason: string): Result<void, InvalidStateTransitionError | GenericDomainError> {
+    if (this.isTerminal) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Verification is already in a terminal state')
+      )
+    }
+
+    if (!this._status.canTransitionTo(VerificationStatus.REJECTED)) {
+      return Result.fail(
+        new InvalidStateTransitionError(
+          this._status.value,
+          'rejected',
+          `Cannot transition from ${this._status.value} to rejected`
+        )
+      )
+    }
+
+    const previousStatus = this._status.value
+    this._status = VerificationStatus.REJECTED
     this._rejectionReason = reason
-    this.transitionStatus(newStatus)
+    this._completedAt = new Date()
+    this._auditInfo = updateAuditInfo(this._auditInfo)
+
+    this.addDomainEvent(
+      new VerificationStatusChangedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        previousStatus,
+        newStatus: this._status.value,
+      })
+    )
 
     this.addDomainEvent(
       new VerificationRejectedEvent({
-        aggregateId: this.id.value,
+        aggregateId: this._id.value,
         aggregateType: 'Verification',
         version: this.version,
         documentId: this._documentId.value,
         userId: this._userId.value,
         reason,
-        riskLevel: this._riskLevel.value,
+        riskLevel: this._riskLevel?.value ?? 'high',
         fraudSignalsCount: this._fraudSignals.length,
       })
     )
@@ -439,88 +570,94 @@ export class Verification extends AggregateRoot<VerificationId> {
   }
 
   /**
-   * Mark verification as expired
+   * Cancel verification
    */
-  expire(reason: 'time_expired' | 'document_updated' | 'policy_change'): Result<void, InvalidStateTransitionError> {
-    const newStatus = VerificationStatus.EXPIRED
+  cancel(reason?: string): Result<void, InvalidStateTransitionError | GenericDomainError> {
+    if (this.isTerminal) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Verification is already in a terminal state')
+      )
+    }
 
-    if (!this._status.canTransitionTo(newStatus)) {
+    if (!this._status.canTransitionTo(VerificationStatus.CANCELLED)) {
       return Result.fail(
         new InvalidStateTransitionError(
           this._status.value,
-          newStatus.value,
-          'Cannot expire verification from current state'
+          'cancelled',
+          `Cannot transition from ${this._status.value} to cancelled`
         )
       )
     }
 
-    this.transitionStatus(newStatus)
+    const previousStatus = this._status.value
+    this._status = VerificationStatus.CANCELLED
+    if (reason) {
+      this._rejectionReason = reason
+    }
+    this._auditInfo = updateAuditInfo(this._auditInfo)
+
+    this.addDomainEvent(
+      new VerificationStatusChangedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        previousStatus,
+        newStatus: this._status.value,
+      })
+    )
+
+    return Result.ok(undefined)
+  }
+
+  /**
+   * Expire verification
+   */
+  expire(
+    expirationReason: 'time_expired' | 'document_updated' | 'policy_change'
+  ): Result<void, InvalidStateTransitionError | GenericDomainError> {
+    if (!this._status.isSuccessful()) {
+      return Result.fail(
+        new GenericDomainError('Verification', 'Only successful verifications can expire')
+      )
+    }
+
+    if (!this._status.canTransitionTo(VerificationStatus.EXPIRED)) {
+      return Result.fail(
+        new InvalidStateTransitionError(
+          this._status.value,
+          'expired',
+          `Cannot transition from ${this._status.value} to expired`
+        )
+      )
+    }
+
+    const previousStatus = this._status.value
+    this._status = VerificationStatus.EXPIRED
+    this._auditInfo = updateAuditInfo(this._auditInfo)
+
+    this.addDomainEvent(
+      new VerificationStatusChangedEvent({
+        aggregateId: this._id.value,
+        aggregateType: 'Verification',
+        version: this.version,
+        documentId: this._documentId.value,
+        userId: this._userId.value,
+        previousStatus,
+        newStatus: this._status.value,
+      })
+    )
 
     this.addDomainEvent(
       new VerificationExpiredEvent({
-        aggregateId: this.id.value,
+        aggregateId: this._id.value,
         aggregateType: 'Verification',
         version: this.version,
         documentId: this._documentId.value,
         userId: this._userId.value,
         originalTrustScore: this._trustScore?.value ?? 0,
-        expirationReason: reason,
-      })
-    )
-
-    return Result.ok(undefined)
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // Query Methods
-  // ─────────────────────────────────────────────────────────────
-
-  /**
-   * Check if verification is complete and valid
-   */
-  isValid(): boolean {
-    return (
-      this._status.isSuccessful() &&
-      this._expiresAt !== null &&
-      this._expiresAt > new Date()
-    )
-  }
-
-  /**
-   * Check if manual review is required
-   */
-  requiresManualReview(): boolean {
-    return this._riskLevel.requiresManualReview()
-  }
-
-  /**
-   * Request manual review with a reason
-   */
-  requestManualReview(reason: string): Result<void, InvalidStateTransitionError> {
-    if (this._status.isFinal()) {
-      return Result.fail(
-        new InvalidStateTransitionError(
-          this._status.value,
-          'manual_review',
-          'Cannot request manual review for finalized verification'
-        )
-      )
-    }
-
-    // Escalate risk level to ensure manual review is triggered
-    if (!this._riskLevel.requiresManualReview()) {
-      this._riskLevel = RiskLevel.HIGH
-    }
-
-    this._audit = updateAuditInfo(this._audit)
-
-    // Record as fraud signal for audit trail
-    this.recordFraudSignal(
-      FraudSignal.create({
-        signalType: 'other',
-        severity: RiskLevel.HIGH,
-        description: `Manual review requested: ${reason}`,
-        source: 'manual_review_request',
+        expirationReason,
       })
     )
 
@@ -528,140 +665,148 @@ export class Verification extends AggregateRoot<VerificationId> {
   }
 
   /**
-   * Check if all required steps for the tier are complete
+   * Flag for manual review
    */
-  hasCompletedRequiredSteps(): boolean {
-    const hasAI = this._results.some((r) => r.isAIResult() && r.success)
-
-    if (!hasAI) return false
-
-    if (this._tier.requiresBankVerification()) {
-      const hasBank = this._results.some((r) => r.isBankResult() && r.success)
-      if (!hasBank) return false
+  flagForManualReview(reason?: string): void {
+    this._requiresManualReview = true
+    if (reason) {
+      this._rejectionReason = reason
     }
-
-    if (this._tier.requiresIdentityVerification()) {
-      const hasIdentity = this._results.some((r) => r.isIdentityResult() && r.success)
-      if (!hasIdentity) return false
-    }
-
-    return true
+    this._auditInfo = updateAuditInfo(this._auditInfo)
   }
 
   /**
-   * Get the next required verification step
+   * Set institution ID
    */
-  getNextRequiredStep(): VerificationStepType | null {
-    const hasAI = this._results.some((r) => r.isAIResult() && r.success)
-    if (!hasAI) return 'ai_analysis'
-
-    if (this._tier.requiresBankVerification()) {
-      const hasBank = this._results.some((r) => r.isBankResult() && r.success)
-      if (!hasBank) return 'bank_statement_fetch'
-    }
-
-    if (this._tier.requiresIdentityVerification()) {
-      const hasBVN = this._results.some((r) => r.stepType === 'bvn_verification' && r.success)
-      if (!hasBVN) return 'bvn_verification'
-    }
-
-    return null
+  setInstitutionId(institutionId: string): void {
+    this._institutionId = institutionId
+    this._auditInfo = updateAuditInfo(this._auditInfo)
   }
 
-  // ─────────────────────────────────────────────────────────────
+  // ============================================================================
   // Private Helpers
-  // ─────────────────────────────────────────────────────────────
+  // ============================================================================
 
-  private transitionStatus(newStatus: VerificationStatus): void {
-    const previousStatus = this._status
-    this._status = newStatus
-    this._audit = updateAuditInfo(this._audit)
+  private advanceStatusBasedOnResult(result: VerificationResult): void {
+    // Auto-advance status based on completed verification steps
+    if (result.isAIResult() && this._status.equals(VerificationStatus.IN_PROGRESS)) {
+      if (this._status.canTransitionTo(VerificationStatus.AI_COMPLETE)) {
+        const previousStatus = this._status.value
+        this._status = VerificationStatus.AI_COMPLETE
+        this.addDomainEvent(
+          new VerificationStatusChangedEvent({
+            aggregateId: this._id.value,
+            aggregateType: 'Verification',
+            version: this.version,
+            documentId: this._documentId.value,
+            userId: this._userId.value,
+            previousStatus,
+            newStatus: this._status.value,
+          })
+        )
+      }
+    } else if (result.isBankResult() && this._status.equals(VerificationStatus.AI_COMPLETE)) {
+      if (this._status.canTransitionTo(VerificationStatus.BANK_COMPLETE)) {
+        const previousStatus = this._status.value
+        this._status = VerificationStatus.BANK_COMPLETE
+        this.addDomainEvent(
+          new VerificationStatusChangedEvent({
+            aggregateId: this._id.value,
+            aggregateType: 'Verification',
+            version: this.version,
+            documentId: this._documentId.value,
+            userId: this._userId.value,
+            previousStatus,
+            newStatus: this._status.value,
+          })
+        )
+      }
+    } else if (result.isIdentityResult() && this._status.equals(VerificationStatus.BANK_COMPLETE)) {
+      if (this._status.canTransitionTo(VerificationStatus.IDENTITY_COMPLETE)) {
+        const previousStatus = this._status.value
+        this._status = VerificationStatus.IDENTITY_COMPLETE
+        this.addDomainEvent(
+          new VerificationStatusChangedEvent({
+            aggregateId: this._id.value,
+            aggregateType: 'Verification',
+            version: this.version,
+            documentId: this._documentId.value,
+            userId: this._userId.value,
+            previousStatus,
+            newStatus: this._status.value,
+          })
+        )
+      }
+    }
+  }
 
-    this.addDomainEvent(
-      new VerificationStatusChangedEvent({
-        aggregateId: this.id.value,
-        aggregateType: 'Verification',
-        version: this.version,
-        documentId: this._documentId.value,
-        userId: this._userId.value,
-        previousStatus: previousStatus.value,
-        newStatus: newStatus.value,
-      })
+  // ============================================================================
+  // Queries
+  // ============================================================================
+
+  /**
+   * Check if verification can be completed
+   */
+  canComplete(): boolean {
+    return (
+      !this.isTerminal &&
+      this._trustScore !== null &&
+      this._status.canTransitionTo(VerificationStatus.VERIFIED)
     )
   }
 
-  private updateStatusFromResults(): void {
-    const hasAI = this._results.some((r) => r.isAIResult() && r.success)
-    const hasBank = this._results.some((r) => r.isBankResult() && r.success)
-    const hasIdentity = this._results.some((r) => r.isIdentityResult() && r.success)
-
-    if (hasIdentity && this._status.canTransitionTo(VerificationStatus.IDENTITY_COMPLETE)) {
-      this.transitionStatus(VerificationStatus.IDENTITY_COMPLETE)
-    } else if (hasBank && this._status.canTransitionTo(VerificationStatus.BANK_COMPLETE)) {
-      this.transitionStatus(VerificationStatus.BANK_COMPLETE)
-    } else if (hasAI && this._status.canTransitionTo(VerificationStatus.AI_COMPLETE)) {
-      this.transitionStatus(VerificationStatus.AI_COMPLETE)
-    }
+  /**
+   * Check if verification should be auto-rejected
+   */
+  shouldAutoReject(): boolean {
+    return (
+      this.highSeverityFraudSignals.length > 0 ||
+      (this._trustScore !== null && this._trustScore.value < 30)
+    )
   }
 
-  private recalculateRiskLevel(): void {
-    if (this._fraudSignals.length === 0) {
-      this._riskLevel = RiskLevel.LOW
-      return
-    }
-
-    // Find the highest severity signal
-    const maxSeverity = Math.max(...this._fraudSignals.map((s) => s.severity.severity))
-
-    if (maxSeverity >= 4) {
-      this._riskLevel = RiskLevel.CRITICAL
-    } else if (maxSeverity >= 3) {
-      this._riskLevel = RiskLevel.HIGH
-    } else if (maxSeverity >= 2) {
-      this._riskLevel = RiskLevel.MEDIUM
-    } else {
-      this._riskLevel = RiskLevel.LOW
-    }
+  /**
+   * Get result by step type
+   */
+  getResultByStepType(stepType: VerificationStepType): VerificationResult | undefined {
+    return this._results.find((r) => r.stepType === stepType)
   }
 
-  private calculateFraudPenalty(): number {
-    if (this._fraudSignals.length === 0) return 0
-
-    const totalPenalty = this._fraudSignals.reduce((sum, signal) => {
-      const weight = FRAUD_SIGNAL_WEIGHTS[signal.signalType] ?? 0.3
-      const severityMultiplier = signal.severity.severity / 4 // Normalize to 0-1
-      return sum + weight * severityMultiplier
-    }, 0)
-
-    // Cap penalty at 0.5 (50% of score)
-    return Math.min(totalPenalty, 0.5)
+  /**
+   * Check if a step has been completed
+   */
+  hasCompletedStep(stepType: VerificationStepType): boolean {
+    return this._results.some((r) => r.stepType === stepType)
   }
-
-  // ─────────────────────────────────────────────────────────────
-  // Serialization
-  // ─────────────────────────────────────────────────────────────
 
   toJSON(): Record<string, unknown> {
     return {
       id: this._id.value,
       documentId: this._documentId.value,
       userId: this._userId.value,
-      tier: this._tier.value,
+      institutionId: this._institutionId,
       status: this._status.value,
+      tier: this._tier.value,
       trustScore: this._trustScore?.value ?? null,
-      riskLevel: this._riskLevel.value,
-      results: this._results.map((r) => r.toJSON()),
-      fraudSignals: this._fraudSignals.map((s) => s.toJSON()),
+      riskLevel: this._riskLevel?.value ?? null,
+      resultsCount: this._results.length,
+      fraudSignalsCount: this._fraudSignals.length,
+      requiresManualReview: this._requiresManualReview,
       rejectionReason: this._rejectionReason,
       certificateId: this._certificateId,
       expiresAt: this._expiresAt?.toISOString() ?? null,
-      audit: {
-        createdAt: this._audit.createdAt.toISOString(),
-        updatedAt: this._audit.updatedAt.toISOString(),
-        createdBy: this._audit.createdBy,
-        updatedBy: this._audit.updatedBy,
+      completedAt: this._completedAt?.toISOString() ?? null,
+      isTerminal: this.isTerminal,
+      isSuccessful: this.isSuccessful,
+      auditInfo: {
+        createdAt: this._auditInfo.createdAt.toISOString(),
+        createdBy: this._auditInfo.createdBy,
+        updatedAt: this._auditInfo.updatedAt.toISOString(),
+        updatedBy: this._auditInfo.updatedBy,
       },
-      version: this.version,
     }
   }
 }
+
+// Re-export types for convenience
+export type { VerificationStatusType }

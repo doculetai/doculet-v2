@@ -11,22 +11,18 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { User } from '../user'
-import { UserId } from '../../value-objects/user-id'
 import { Email } from '../../value-objects/email'
 import { UserRole } from '../../value-objects/user-role'
-import { ProfileStatus } from '../../value-objects/profile-status'
 import { Result } from '@/domain/shared/types'
 import { UserRegisteredEvent, UserEmailVerifiedEvent, UserProfileUpdatedEvent } from '../../events'
 
 describe('User', () => {
   let validEmail: Email
   let validRole: UserRole
-  let validUserId: UserId
 
   beforeEach(() => {
     validEmail = Email.create('test@example.com').value
     validRole = UserRole.create('student').value
-    validUserId = UserId.generate()
   })
 
   describe('register factory method', () => {

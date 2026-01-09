@@ -23,6 +23,10 @@ import {
   type ColumnDef,
 } from '@/interface/components/ui'
 import type { Intent } from '@/interface/components/ui/types'
+import { useQueryClient } from '@tanstack/react-query'
+
+// Import new hooks and query keys
+import { useFraudRules, useCreateFraudRule, useUpdateFraudRule, useDeleteFraudRule, fraudRulesKeys } from '@/lib/react-query/hooks'
 
 // ============================================================================
 // Types
@@ -61,9 +65,10 @@ const categoryConfig: Record<string, { label: string; variant: Intent }> = {
 // ============================================================================
 
 export default function AdminFraudRulesPage() {
+  const queryClient = useQueryClient()
+
   const [rules, setRules] = useState<FraudRuleConfig[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [_error, setError] = useState<string | null>(null)
   const [editModal, setEditModal] = useState<{
     open: boolean
     rule?: EditingRule
@@ -74,57 +79,59 @@ export default function AdminFraudRulesPage() {
   const [filter, setFilter] = useState<string>('')
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
 
-  // Fetch rules on mount
-  useEffect(() => {
-    fetchRules()
-  }, [])
+  // Fetch rules using the new hook
+  const {
+    data: fetchedRules,
+    isLoading,
+    error: fetchError,
+    refetch,
+  } = useFraudRules()
 
-  const fetchRules = async () => {
-    try {
-      setIsLoading(true)
-      setError(null)
-      const response = await fetch('/api/v2/admin/fraud/rules')
-      if (!response.ok) {
-        throw new Error('Failed to fetch rules')
-      }
-      const data = await response.json()
-      setRules(data.data ?? [])
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load rules')
-    } finally {
-      setIsLoading(false)
+  // Mutation hooks
+  const _createFraudRuleMutation = useCreateFraudRule()
+  const updateFraudRuleMutation = useUpdateFraudRule()
+  const deleteFraudRuleMutation = useDeleteFraudRule()
+
+  // Set local state from fetched data
+  useEffect(() => {
+    if (fetchedRules) {
+      setRules(fetchedRules)
     }
-  }
+    if (fetchError) {
+      setError(fetchError.message || 'Failed to load rules')
+    }
+  }, [fetchedRules, fetchError])
 
   // Toggle rule enabled state
-  const toggleRule = useCallback(async (ruleName: string, enabled: boolean) => {
-    // Optimistic update
-    setRules((prev) =>
-      prev.map((r) =>
-        r.ruleName === ruleName ? { ...r, enabled } : r
-      )
-    )
-
-    try {
-      const response = await fetch('/api/v2/admin/fraud/rules', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ruleName, enabled }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to update rule')
-      }
-    } catch (err) {
-      // Revert on error
+  const toggleRule = useCallback(
+    async (ruleName: string, enabled: boolean) => {
+      // Optimistic update
       setRules((prev) =>
         prev.map((r) =>
-          r.ruleName === ruleName ? { ...r, enabled: !enabled } : r
+          r.ruleName === ruleName ? { ...r, enabled } : r
         )
       )
-      console.error('Failed to toggle rule:', err)
-    }
-  }, [])
+
+      try {
+        // Use PATCH for toggling
+        await updateFraudRuleMutation.mutateAsync({
+          ruleName,
+          data: { enabled },
+        })
+        // Invalidate queries to refetch
+        queryClient.invalidateQueries({ queryKey: fraudRulesKeys.all })
+      } catch (err: unknown) {
+        // Revert on error
+        setRules((prev) =>
+          prev.map((r) =>
+            r.ruleName === ruleName ? { ...r, enabled: !enabled } : r
+          )
+        )
+        console.error('Failed to toggle rule:', err)
+      }
+    },
+    [updateFraudRuleMutation, queryClient]
+  )
 
   // Open edit modal
   const openEditModal = useCallback((rule: FraudRuleConfig) => {
@@ -158,38 +165,45 @@ export default function AdminFraudRulesPage() {
     setSaveError(null)
 
     try {
-      const response = await fetch('/api/v2/admin/fraud/rules', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ruleName: editModal.rule.ruleName,
+      // Use the update mutation
+      const updatedRule = await updateFraudRuleMutation.mutateAsync({
+        ruleName: editModal.rule.ruleName,
+        data: {
           enabled: editModal.rule.enabled,
           weight: editModal.rule.weight,
           thresholds: parsedThresholds,
-        }),
+        },
       })
 
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error?.message ?? 'Failed to update rule')
-      }
-
-      const data = await response.json()
-
-      // Update local state
+      // Update local state with the response from the mutation
       setRules((prev) =>
-        prev.map((r) =>
-          r.ruleName === editModal.rule?.ruleName ? data.data : r
-        )
+        prev.map((r) => (r.ruleName === editModal.rule?.ruleName ? updatedRule : r))
       )
 
       setEditModal({ open: false })
-    } catch (err) {
+    } catch (err: unknown) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save changes')
     } finally {
       setIsSaving(false)
     }
-  }, [editModal.rule])
+  }, [editModal.rule, updateFraudRuleMutation])
+
+  // Delete rule
+  const deleteRule = useCallback(
+    async (ruleName: string) => {
+      if (!window.confirm('Are you sure you want to delete this rule?')) return
+
+      try {
+        await deleteFraudRuleMutation.mutateAsync(ruleName)
+        // Remove from local state
+        setRules((prev) => prev.filter((r) => r.ruleName !== ruleName))
+      } catch (err: unknown) {
+        console.error('Failed to delete rule:', err)
+        alert(`Failed to delete rule: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      }
+    },
+    [deleteFraudRuleMutation]
+  )
 
   // Filter rules
   const filteredRules = rules.filter((rule) => {
@@ -300,32 +314,44 @@ export default function AdminFraudRulesPage() {
     {
       id: 'actions',
       header: '',
-      width: '80px',
+      width: '120px', // Increased width for edit and delete
       cell: ({ row }) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation()
-            openEditModal(row)
-          }}
-        >
-          Edit
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation()
+              openEditModal(row)
+            }}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation()
+              deleteRule(row.ruleName)
+            }}
+          >
+            Delete
+          </Button>
+        </div>
       ),
     },
   ]
 
   // Error state
-  if (error && !isLoading) {
+  if (fetchError && !isLoading) {
     return (
       <div className="py-16 text-center">
         <div className="w-16 h-16 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-4">
           <AlertIcon className="w-8 h-8 text-danger" />
         </div>
         <h3 className="text-heading-md text-fg mb-2">Failed to load rules</h3>
-        <p className="text-body-md text-fg-muted mb-6">{error}</p>
-        <Button variant="secondary" onClick={fetchRules}>
+        <p className="text-body-md text-fg-muted mb-6">{fetchError?.message || 'An error occurred'}</p>
+        <Button variant="secondary" onClick={() => refetch()}>
           Try again
         </Button>
       </div>
@@ -345,7 +371,7 @@ export default function AdminFraudRulesPage() {
               Manage fraud detection rules, weights, and thresholds
             </p>
           </div>
-          <Button variant="secondary" onClick={fetchRules} disabled={isLoading}>
+          <Button variant="secondary" onClick={() => refetch()} disabled={isLoading}>
             <RefreshIcon className="w-4 h-4 mr-2" />
             Refresh
           </Button>
@@ -411,6 +437,7 @@ export default function AdminFraudRulesPage() {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               startIcon={<SearchIcon className="w-4 h-4" />}
+              aria-label="Search fraud rules"
             />
           </div>
           <div className="flex items-center gap-2">

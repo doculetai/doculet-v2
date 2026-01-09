@@ -10,8 +10,8 @@
  * - /partner (for partners)
  */
 
-// Use auto dynamic rendering - authentication is handled by middleware
-export const dynamic = 'auto'
+// Force dynamic rendering - this page requires authentication and cannot be statically generated
+export const dynamic = 'force-dynamic'
 
 import { redirect } from 'next/navigation'
 import { requireAuth, getUserRole } from '@/lib/auth/actions'

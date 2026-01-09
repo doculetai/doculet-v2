@@ -5,7 +5,7 @@
  * for faster First Contentful Paint and better SEO.
  */
 
-import { getServerUserId } from '@/lib/auth/server-helpers'
+import { isAuthenticated } from '@/lib/auth'
 import { getMediator } from '@/application/mediator-instance'
 import { GetUserDocumentsQuery } from '@/application/document/queries'
 import { GetWalletBalanceQuery, GetRecentTransactionsQuery } from '@/application/payment/queries'
@@ -99,14 +99,14 @@ async function fetchDashboardData(userId: string): Promise<StudentDashboardIniti
  */
 export default async function StudentDashboardPage() {
   // Get authenticated user ID
-  const userId = await getServerUserId()
+  const session = await isAuthenticated()
 
-  if (!userId) {
+  if (!session) {
     redirect('/login?redirect=/student')
   }
 
   // Fetch initial data on the server
-  const initialData = await fetchDashboardData(userId)
+  const initialData = await fetchDashboardData(session.user.id)
 
   // Pass to client component
   return <StudentDashboardClient initialData={initialData} />

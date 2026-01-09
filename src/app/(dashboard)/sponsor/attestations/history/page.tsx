@@ -107,7 +107,7 @@ function AttestationItem({ attestation }: { attestation: Attestation }) {
 export default function AttestationHistoryPage() {
   const [filter, setFilter] = useState<AttestationStatus | 'all'>('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const [page, setPage] = useState(1)
+  const [page, _setPage] = useState(1)
   const limit = 50
 
   // Map page status filter to API status

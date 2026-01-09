@@ -47,8 +47,7 @@ export function ResetPasswordForm({
     },
   })
 
-  // Watch password for strength meter
-  // eslint-disable-next-line react-hooks/incompatible-library -- React Hook Form's watch is expected to be used this way
+  // Watch password for strength meter - React Hook Form's watch is expected to be used this way
   const watchedPassword = watch('password')
    
   const watchedConfirmPassword = watch('confirmPassword')

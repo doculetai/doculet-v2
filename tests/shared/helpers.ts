@@ -124,7 +124,7 @@ export function createIdGenerator(prefix: string = 'test') {
  */
 export function createTestFileBuffer(
   size: number = 1024,
-  mimeType: string = 'application/pdf'
+  _mimeType: string = 'application/pdf'
 ): Buffer {
   const buffer = Buffer.alloc(size)
   buffer.fill(0)
@@ -227,7 +227,7 @@ export function expectDateApprox(
 /**
  * Create a test environment variable setter
  */
-export function createTestEnv(env: Record<string, string>) {
+export function createTestEnv(_env: Record<string, string>) {
   const originalEnv = { ...process.env }
 
   return {

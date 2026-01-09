@@ -13,16 +13,16 @@
 
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
-import { Button, Badge } from '@/interface/components/ui'
+import { Button, Badge, LoadingState, ErrorState } from '@/interface/components/ui'
 import {
   VerificationStepper,
   EmptyState,
   type VerificationStep,
   type VerificationStage,
 } from '@/interface/components/student'
-// Note: useMyVerifications will be used when the verification list API is fully implemented
-// import { useMyVerifications, type VerificationFilters } from '@/interface/api/hooks'
+import { useMyVerifications } from '@/interface/api/hooks/verifications'
 import type { VerificationsPageInitialData } from '@/interface/api/server-actions'
+import type { VerificationSummaryDTO } from '@/application/dto'
 
 // ============================================================================
 // Types
@@ -47,76 +47,84 @@ export interface VerificationsPageClientProps {
 }
 
 // ============================================================================
-// Mock Data (Fallback while API is being implemented)
+// Status Mapping
 // ============================================================================
 
-const mockVerifications: VerificationRequest[] = [
-  {
-    id: '1',
-    documentId: '1',
-    documentTitle: 'GTBank Statement - December 2024',
-    documentType: 'Bank Statement',
-    status: 'completed',
-    currentStage: 'completed',
-    requestedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2),
-    completedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
-    steps: [
-      { stage: 'submitted', status: 'completed', label: 'Submitted', completedAt: new Date() },
-      { stage: 'document_check', status: 'completed', label: 'Document Check', completedAt: new Date() },
-      { stage: 'ai_analysis', status: 'completed', label: 'AI Analysis', completedAt: new Date() },
-      { stage: 'manual_review', status: 'completed', label: 'Manual Review', completedAt: new Date() },
-      { stage: 'completed', status: 'completed', label: 'Completed', completedAt: new Date() },
-    ],
-  },
-  {
-    id: '2',
-    documentId: '3',
-    documentTitle: 'WAEC Result 2023',
-    documentType: 'Transcript',
-    status: 'in_progress',
-    currentStage: 'ai_analysis',
-    requestedAt: new Date(Date.now() - 1000 * 60 * 60 * 2),
-    steps: [
-      { stage: 'submitted', status: 'completed', label: 'Submitted', completedAt: new Date() },
-      { stage: 'document_check', status: 'completed', label: 'Document Check', completedAt: new Date() },
-      { stage: 'ai_analysis', status: 'in_progress', label: 'AI Analysis' },
-      { stage: 'manual_review', status: 'pending', label: 'Manual Review' },
-      { stage: 'completed', status: 'pending', label: 'Completed' },
-    ],
-  },
-  {
-    id: '3',
-    documentId: '4',
-    documentTitle: 'University Admission Letter',
-    documentType: 'Academic Document',
-    status: 'pending',
-    currentStage: 'submitted',
-    requestedAt: new Date(Date.now() - 1000 * 60 * 30),
-    steps: [
-      { stage: 'submitted', status: 'in_progress', label: 'Submitted' },
-      { stage: 'document_check', status: 'pending', label: 'Document Check' },
-      { stage: 'ai_analysis', status: 'pending', label: 'AI Analysis' },
-      { stage: 'manual_review', status: 'pending', label: 'Manual Review' },
-      { stage: 'completed', status: 'pending', label: 'Completed' },
-    ],
-  },
-  {
-    id: '4',
-    documentId: '6',
-    documentTitle: 'International Passport',
-    documentType: 'ID Document',
-    status: 'failed',
-    currentStage: 'document_check',
-    requestedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14),
-    steps: [
-      { stage: 'submitted', status: 'completed', label: 'Submitted', completedAt: new Date() },
-      { stage: 'document_check', status: 'failed', label: 'Document Check', failedReason: 'Image quality too low for verification' },
-      { stage: 'ai_analysis', status: 'pending', label: 'AI Analysis' },
-      { stage: 'manual_review', status: 'pending', label: 'Manual Review' },
-      { stage: 'completed', status: 'pending', label: 'Completed' },
-    ],
-  },
-]
+// Map API status to component status
+function mapApiStatus(apiStatus: string): VerificationStatus {
+  const statusMap: Record<string, VerificationStatus> = {
+    'pending': 'pending',
+    'in_progress': 'in_progress',
+    'processing': 'in_progress',
+    'passed': 'completed',
+    'fully_verified': 'completed',
+    'completed': 'completed',
+    'failed': 'failed',
+    'expired': 'failed',
+    'manual_review': 'in_progress',
+    'pre_verified': 'in_progress',
+    'awaiting_bank': 'in_progress',
+  }
+  return statusMap[apiStatus] || 'pending'
+}
+
+// Map API status to verification stage
+function mapApiStatusToStage(apiStatus: string): VerificationStage {
+  const stageMap: Record<string, VerificationStage> = {
+    'pending': 'submitted',
+    'processing': 'document_check',
+    'pre_verified': 'ai_analysis',
+    'awaiting_bank': 'ai_analysis',
+    'manual_review': 'manual_review',
+    'passed': 'completed',
+    'fully_verified': 'completed',
+    'completed': 'completed',
+    'failed': 'document_check',
+    'expired': 'document_check',
+  }
+  return stageMap[apiStatus] || 'submitted'
+}
+
+// Generate verification steps from status
+function generateSteps(apiStatus: string): VerificationStep[] {
+  const currentStage = mapApiStatusToStage(apiStatus)
+  const componentStatus = mapApiStatus(apiStatus)
+  const stages: VerificationStage[] = ['submitted', 'document_check', 'ai_analysis', 'manual_review', 'completed']
+  const currentIndex = stages.indexOf(currentStage)
+
+  return stages.map((stage, index) => {
+    let stepStatus: 'pending' | 'in_progress' | 'completed' | 'failed' = 'pending'
+
+    if (index < currentIndex) {
+      stepStatus = 'completed'
+    } else if (index === currentIndex) {
+      stepStatus = componentStatus === 'failed' ? 'failed' : (componentStatus === 'completed' ? 'completed' : 'in_progress')
+    }
+
+    return {
+      stage,
+      status: stepStatus,
+      label: stage.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+      ...(stepStatus === 'completed' && { completedAt: new Date() }),
+    }
+  })
+}
+
+// Transform API response to component format
+function transformVerification(dto: VerificationSummaryDTO): VerificationRequest {
+  const status = mapApiStatus(dto.status)
+  return {
+    id: dto.id,
+    documentId: dto.documentId,
+    documentTitle: `Document ${dto.documentId.slice(0, 8)}`, // TODO: Fetch document details
+    documentType: dto.tier || 'Document',
+    status,
+    currentStage: mapApiStatusToStage(dto.status),
+    requestedAt: new Date(dto.createdAt),
+    completedAt: dto.completedAt ? new Date(dto.completedAt) : undefined,
+    steps: generateSteps(dto.status),
+  }
+}
 
 // ============================================================================
 // Status Configuration
@@ -147,9 +155,14 @@ export function VerificationsPageClient({ initialData }: VerificationsPageClient
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  // TODO: When API is ready, use initialData.verifications instead of mock data
-  // For now, use mock data as the verification list API is not yet implemented
-  const verifications = mockVerifications
+  // Fetch verifications from API
+  const { data: verificationsData, isLoading, error, refetch } = useMyVerifications()
+
+  // Transform API data to component format
+  const verifications = useMemo(() => {
+    if (!verificationsData?.items) return []
+    return verificationsData.items.map(transformVerification)
+  }, [verificationsData])
 
   // Filter verifications
   const filteredVerifications = useMemo(() => {
@@ -157,7 +170,7 @@ export function VerificationsPageClient({ initialData }: VerificationsPageClient
     return verifications.filter((v) => v.status === statusFilter)
   }, [statusFilter, verifications])
 
-  // Stats from initial data or calculated from mock
+  // Stats from initial data or calculated from verifications
   const stats = useMemo(() => {
     if (initialData.statistics) {
       return initialData.statistics
@@ -170,6 +183,28 @@ export function VerificationsPageClient({ initialData }: VerificationsPageClient
       failed: verifications.filter((v) => v.status === 'failed').length,
     }
   }, [initialData.statistics, verifications])
+
+  // Handle loading state
+  if (isLoading) {
+    return (
+      <LoadingState
+        message="Loading verifications..."
+        fullPage
+      />
+    )
+  }
+
+  // Handle error state
+  if (error) {
+    return (
+      <ErrorState
+        title="Failed to load verifications"
+        message={error instanceof Error ? error.message : 'An unexpected error occurred'}
+        onRetry={() => { refetch() }}
+        fullPage
+      />
+    )
+  }
 
   return (
     <div className="space-y-6">

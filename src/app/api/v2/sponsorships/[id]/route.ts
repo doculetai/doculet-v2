@@ -14,6 +14,9 @@ import {
   handleError,
   validateParams,
   uuidSchema,
+  assertCanReadSponsorship,
+  AuthorizationError,
+  authorizationErrorResponse,
 } from '../../_shared'
 import { z } from 'zod'
 
@@ -44,8 +47,28 @@ export async function GET(
       return handleError(result.error)
     }
 
+    // Resource-level authorization check
+    const sponsorship = result.value as {
+      id: string
+      sponsorId: string
+      studentId: string
+      status: string
+    }
+    await assertCanReadSponsorship(
+      {
+        id: sponsorship.id,
+        sponsorId: sponsorship.sponsorId,
+        studentId: sponsorship.studentId,
+        status: sponsorship.status,
+      },
+      user
+    )
+
     return successResponse(result.value)
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return authorizationErrorResponse(error)
+    }
     return handleError(error)
   }
 }

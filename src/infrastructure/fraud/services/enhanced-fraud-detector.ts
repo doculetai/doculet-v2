@@ -430,7 +430,7 @@ export class EnhancedFraudDetector {
   /**
    * Velocity check rule
    */
-  private async executeVelocityCheckRule(userId: string, ipAddress?: string): Promise<RuleResult> {
+  private async executeVelocityCheckRule(userId: string, _ipAddress?: string): Promise<RuleResult> {
     const maxPerHour = this.getRuleThreshold('velocity_check', 'max_submissions_per_hour', 5)
     const maxPerDay = this.getRuleThreshold('velocity_check', 'max_submissions_per_day', 20)
 
@@ -570,7 +570,7 @@ export class EnhancedFraudDetector {
     geolocation: { latitude: number; longitude: number; country?: string }
   ): Promise<RuleResult> {
     // In production, this would check against user's historical locations
-    const maxDistanceKm = this.getRuleThreshold('geographic_anomaly', 'max_distance_km', 500)
+    const _maxDistanceKm = this.getRuleThreshold('geographic_anomaly', 'max_distance_km', 500)
 
     // For now, just check if country matches expected (Nigeria)
     const expectedCountry = 'NG'

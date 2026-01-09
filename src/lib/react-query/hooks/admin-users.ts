@@ -214,6 +214,35 @@ export function useDeactivateUser() {
 }
 
 /**
+ * Suspend a user
+ */
+export function useSuspendUser() {
+  const queryClient = useQueryClient()
+
+  return useMutation<
+    { userId: string },
+    Error,
+    { userId: string; reason: string; suspendedUntil?: Date }
+  >({
+    mutationFn: async ({ userId, reason, suspendedUntil }) => {
+      return fetchApi<{ userId: string }>(`/api/v2/admin/users/${userId}/suspend`, {
+        method: 'POST',
+        body: JSON.stringify({
+          reason,
+          suspendedUntil: suspendedUntil?.toISOString(),
+        }),
+      })
+    },
+    onSuccess: (data) => {
+      // Invalidate user list and detail
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.all })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.detail(data.userId) })
+      queryClient.invalidateQueries({ queryKey: adminUserKeys.stats() })
+    },
+  })
+}
+
+/**
  * Change user role
  */
 export function useChangeUserRole() {

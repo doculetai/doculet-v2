@@ -101,8 +101,7 @@ export class MonoVerificationService {
     const accountResults = await Promise.all(accountPromises)
 
     // #region agent log - Performance monitoring
-    const batchDuration = Date.now() - batchStart
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'mono-verification-service.ts:44',message:'Batch Mono balances fetched',data:{operation:'getMonoBalancesBatch',duration:batchDuration,userIdsCount:userIds.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+    const _batchDuration = Date.now() - batchStart
     // #endregion
 
     for (const { userId, result } of accountResults) {

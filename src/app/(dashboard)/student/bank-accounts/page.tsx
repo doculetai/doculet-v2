@@ -554,7 +554,7 @@ function DisconnectModal({
 // Helpers
 // ============================================================================
 
-function maskAccountNumber(accountNumber: string): string {
+function _maskAccountNumber(accountNumber: string): string {
   if (!accountNumber || accountNumber.length < 4) {
     return '****'
   }
@@ -563,7 +563,7 @@ function maskAccountNumber(accountNumber: string): string {
   return `${maskedPart}${lastFour}`
 }
 
-function formatCurrency(amount: number): string {
+function _formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-NG', {
     style: 'currency',
     currency: 'NGN',

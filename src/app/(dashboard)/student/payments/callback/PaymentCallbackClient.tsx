@@ -37,7 +37,7 @@ export function PaymentCallbackClient({ reference }: PaymentCallbackClientProps)
   // Handle countdown and redirect
   useEffect(() => {
     if (verifyPayment.isSuccess && verificationResult) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // Intentional setState in effect - this triggers the redirect countdown
       setShouldRedirect(true)
       const timer = setInterval(() => {
         setCountdown((prev) => {

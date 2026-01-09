@@ -173,8 +173,8 @@ export default function SponsorAnalyticsPage() {
   const hasError = analyticsError
 
   // Use API data only
-  const monthlySpending = analyticsData?.monthlySpending ?? []
-  const studentActivity = analyticsData?.studentActivity ?? []
+  const monthlySpending = useMemo(() => analyticsData?.monthlySpending ?? [], [analyticsData?.monthlySpending])
+  const studentActivity = useMemo(() => analyticsData?.studentActivity ?? [], [analyticsData?.studentActivity])
 
   // Compute stats
   const stats: StatItem[] = useMemo(() => {

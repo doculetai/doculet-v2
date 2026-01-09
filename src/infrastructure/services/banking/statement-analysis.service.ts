@@ -421,7 +421,7 @@ export class StatementAnalysisService implements IStatementAnalysisService {
    */
   private normalizeNarration(narration: string): string | null {
     // Remove dates, amounts, and reference numbers
-    let normalized = narration
+    const normalized = narration
       .toLowerCase()
       .replace(/\d{2,4}[-/]\d{2}[-/]\d{2,4}/g, '') // Remove dates
       .replace(/\d{10,}/g, '') // Remove long numbers (refs)

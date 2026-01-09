@@ -10,6 +10,7 @@ import { useState, useMemo } from 'react'
 import { Button, Card, CardContent, Badge, Input, LoadingState, ErrorState } from '@/interface/components/ui'
 import { EmptyState } from '@/interface/components/student'
 import { useSponsorDisbursements, type SponsorDisbursement } from '@/lib/react-query/hooks'
+import { useCreateDisbursement, useSponsoredStudents } from '@/interface/api/hooks'
 import {
   DollarSign,
   User,
@@ -81,9 +82,201 @@ function DisbursementItem({ disbursement }: { disbursement: SponsorDisbursement 
 // Main Component
 // ============================================================================
 
+// ============================================================================
+// Create Disbursement Modal
+// ============================================================================
+
+function CreateDisbursementModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean
+  onClose: () => void
+}) {
+  const [recipientId, setRecipientId] = useState('')
+  const [amount, setAmount] = useState('')
+  const [purpose, setPurpose] = useState<'tuition' | 'accommodation' | 'living_expenses' | 'books' | 'travel' | 'other'>('tuition')
+  const [purposeDescription, setPurposeDescription] = useState('')
+  const [notes, setNotes] = useState('')
+  const [sponsorshipId, setSponsorshipId] = useState('')
+
+  const { data: studentsData } = useSponsoredStudents(1, 100)
+  const students = studentsData?.items ?? []
+
+  const createDisbursement = useCreateDisbursement()
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    const amountKobo = Math.round(parseFloat(amount) * 100)
+    if (isNaN(amountKobo) || amountKobo <= 0) {
+      alert('Please enter a valid amount')
+      return
+    }
+
+    if (!recipientId) {
+      alert('Please select a student')
+      return
+    }
+
+    try {
+      await createDisbursement.mutateAsync({
+        recipientId,
+        amountKobo,
+        currency: 'NGN',
+        purpose,
+        recipientType: 'student',
+        sponsorshipId: sponsorshipId || undefined,
+        purposeDescription: purposeDescription || undefined,
+        notes: notes || undefined,
+      })
+      onClose()
+      // Reset form
+      setRecipientId('')
+      setAmount('')
+      setPurpose('tuition')
+      setPurposeDescription('')
+      setNotes('')
+      setSponsorshipId('')
+    } catch (error) {
+      console.error('Failed to create disbursement:', error)
+    }
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <div className="bg-surface-primary rounded-lg shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-heading-lg font-semibold text-fg">Create New Disbursement</h2>
+          <button
+            onClick={onClose}
+            className="text-fg-muted hover:text-fg"
+          >
+            <XCircle className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-body-sm font-medium text-fg mb-2">
+              Student *
+            </label>
+            <select
+              value={recipientId}
+              onChange={(e) => {
+                setRecipientId(e.target.value)
+                // Auto-select sponsorship if available
+                const student = students.find((s) => s.id === e.target.value)
+                if (student?.sponsorshipId) {
+                  setSponsorshipId(student.sponsorshipId)
+                }
+              }}
+              className="w-full px-3 py-2 border border-border rounded-lg bg-surface-primary text-fg"
+              required
+            >
+              <option value="">Select a student</option>
+              {students.map((student) => (
+                <option key={student.id} value={student.id}>
+                  {student.name} ({student.email})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-body-sm font-medium text-fg mb-2">
+              Amount (₦) *
+            </label>
+            <Input
+              type="number"
+              step="0.01"
+              min="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0.00"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-body-sm font-medium text-fg mb-2">
+              Purpose *
+            </label>
+            <select
+              value={purpose}
+              onChange={(e) => setPurpose(e.target.value as any)}
+              className="w-full px-3 py-2 border border-border rounded-lg bg-surface-primary text-fg"
+              required
+            >
+              <option value="tuition">Tuition</option>
+              <option value="accommodation">Accommodation</option>
+              <option value="living_expenses">Living Expenses</option>
+              <option value="books">Books</option>
+              <option value="travel">Travel</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-body-sm font-medium text-fg mb-2">
+              Purpose Description
+            </label>
+            <Input
+              type="text"
+              value={purposeDescription}
+              onChange={(e) => setPurposeDescription(e.target.value)}
+              placeholder="Optional description"
+              maxLength={500}
+            />
+          </div>
+
+          <div>
+            <label className="block text-body-sm font-medium text-fg mb-2">
+              Notes
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Optional notes"
+              rows={3}
+              className="w-full px-3 py-2 border border-border rounded-lg bg-surface-primary text-fg"
+              maxLength={1000}
+            />
+          </div>
+
+          <div className="flex items-center gap-4 pt-4">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              className="flex-1"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={createDisbursement.isPending}
+            >
+              {createDisbursement.isPending ? 'Creating...' : 'Create Disbursement'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+// ============================================================================
+// Main Component
+// ============================================================================
+
 export default function DisbursementsPage() {
   const [filter, setFilter] = useState<DisbursementStatus | 'all'>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
 
   // Fetch disbursements from API
   const {
@@ -172,7 +365,10 @@ export default function DisbursementsPage() {
           <h1 className="text-heading-xl font-semibold text-fg mb-1">Disbursements</h1>
           <p className="text-body-md text-fg-muted">Manage credit disbursements to students</p>
         </div>
-        <Button className="flex items-center gap-2">
+        <Button
+          className="flex items-center gap-2"
+          onClick={() => setIsCreateModalOpen(true)}
+        >
           <Plus className="w-4 h-4" />
           New Disbursement
         </Button>
@@ -267,6 +463,12 @@ export default function DisbursementsPage() {
           ))}
         </div>
       )}
+
+      {/* Create Disbursement Modal */}
+      <CreateDisbursementModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+      />
     </div>
   )
 }

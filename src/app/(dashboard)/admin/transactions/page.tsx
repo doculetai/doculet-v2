@@ -132,7 +132,7 @@ export default function AdminTransactionsPage() {
   const { data: stats, isLoading: statsLoading } = useAdminTransactionStats()
   const refundMutation = useRefundTransaction()
 
-  const transactions = transactionsData?.items ?? []
+  const transactions = useMemo(() => transactionsData?.items ?? [], [transactionsData?.items])
   const filteredTransactions = transactions // API handles filtering
 
   // Stats cards

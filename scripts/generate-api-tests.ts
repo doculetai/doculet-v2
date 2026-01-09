@@ -6,7 +6,7 @@
  */
 
 import { readdir, stat, writeFile, readFile } from 'fs/promises'
-import { join, dirname, basename } from 'path'
+import { join, dirname, basename, relative } from 'path'
 
 const API_DIR = 'src/app/api/v2'
 const TEST_SUFFIX = '.test.ts'
@@ -77,6 +77,11 @@ function generateTestFile(route: RouteInfo): string {
   const testPath = routePath.replace(API_DIR, '').replace(/^\//, '')
   const importPath = `../route`
   
+  const routeDir = dirname(join(API_DIR, route.path));
+  const testDir = join(routeDir, '__tests__');
+  const testUtilsPath = join(API_DIR, '__tests__/test-utils');
+  const testUtilsImportPath = relative(testDir, testUtilsPath).replace(/\\/g, '/').replace('.ts', '');
+  
   const methods = route.methods.length > 0 ? route.methods : ['GET', 'POST']
   const hasGet = methods.includes('GET')
   const hasPost = methods.includes('POST')
@@ -96,7 +101,7 @@ ${hasPost ? `import { POST } from '${importPath}'` : ''}
 ${hasPut ? `import { PUT } from '${importPath}'` : ''}
 ${hasDelete ? `import { DELETE } from '${importPath}'` : ''}
 import { getMediator } from '@/application/mediator-instance'
-import { createOkResult } from '../../__tests__/test-utils'
+import { createOkResult } from '${testUtilsImportPath}'
 
 // Mock the mediator
 vi.mock('@/application/mediator-instance', () => ({

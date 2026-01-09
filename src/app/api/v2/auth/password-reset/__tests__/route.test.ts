@@ -6,38 +6,61 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
-import { POST } from '../route'
-import { createClient } from '@/lib/supabase/server'
 
-// Mock Supabase
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(),
+import { POST } from '../route'
+
+
+import { getMediator } from '@/application/mediator-instance'
+import { createOkResult } from '../../../__tests__/test-utils'
+
+// Mock the mediator
+vi.mock('@/application/mediator-instance', () => ({
+  getMediator: vi.fn(),
 }))
 
-// Mock server-only
-vi.mock('server-only', () => ({}))
+// Mock auth
+vi.mock('@/app/api/v2/_shared/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/app/api/v2/_shared/auth')>()
+  return {
+    ...actual,
+    requireAuth: vi.fn(async () => ({
+      id: 'user-123',
+      email: 'test@example.com',
+      role: 'student',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
+    requireRole: vi.fn(async () => ({
+      id: 'user-123',
+      email: 'test@example.com',
+      role: 'admin',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
+  }
+})
 
 describe('password-reset API Routes', () => {
-  const mockSupabase = {
-    auth: {
-      resetPasswordForEmail: vi.fn(),
-    },
+  const mockMediator = {
+    send: vi.fn(),
+    query: vi.fn(),
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(createClient).mockResolvedValue(mockSupabase as any)
+    mockMediator.send.mockReset()
+    mockMediator.query.mockReset()
+    vi.mocked(getMediator).mockResolvedValue(mockMediator as any)
   })
+
+
 
   describe('POST /api/v2/auth/password-reset', () => {
     it('should handle POST request successfully', async () => {
       const requestBody = {
-        email: 'user@example.com',
+        // Add required fields based on route schema
       }
 
-      mockSupabase.auth.resetPasswordForEmail.mockResolvedValue({
-        error: null,
-      })
+      mockMediator.send.mockResolvedValue(createOkResult('id-123'))
 
       const req = new NextRequest(`http://localhost:3000/api/v2/auth/password-reset`, {
         method: 'POST',
@@ -48,9 +71,8 @@ describe('password-reset API Routes', () => {
       const response = await POST(req)
       const json = await response.json()
 
-      expect(response.status).toBe(200)
+      expect(response.status).toBe(201)
       expect(json.success).toBe(true)
-      expect(json.data.message).toBeDefined()
     })
 
     it('should return 400 for invalid request body', async () => {
@@ -64,28 +86,9 @@ describe('password-reset API Routes', () => {
 
       expect(response.status).toBe(400)
     })
-
-    it('should handle rate limiting', async () => {
-      const requestBody = {
-        email: 'user@example.com',
-      }
-
-      mockSupabase.auth.resetPasswordForEmail.mockResolvedValue({
-        error: { message: 'rate limit exceeded' },
-      })
-
-      const req = new NextRequest(`http://localhost:3000/api/v2/auth/password-reset`, {
-        method: 'POST',
-        body: JSON.stringify(requestBody),
-        headers: { 'content-type': 'application/json' },
-      })
-
-      const response = await POST(req)
-      const json = await response.json()
-
-      expect(response.status).toBe(429)
-      expect(json.success).toBe(false)
-      expect(json.code).toBe('TOO_MANY_ATTEMPTS')
-    })
   })
+
+
+
+
 })

@@ -45,6 +45,16 @@ export {
   type StoredEvent,
 } from './event-store'
 
+// Event Upcaster (schema evolution)
+export {
+  eventUpcasterRegistry,
+  EventUpcasterRegistry,
+  registerUpcaster,
+  upcastEvent,
+  upcastEvents,
+  type EventUpcaster,
+} from './event-upcaster'
+
 // Event Outbox Pattern (transactional event publishing)
 export {
   EventOutbox,
@@ -70,9 +80,12 @@ export {
   registerAuditHandlers,
   registerNotificationHandlers,
   registerPaymentHandlers,
+  registerDisbursementHandlers,
   setAuditService,
   setNotificationService,
   setWalletService,
+  setDisbursementNotificationService,
+  setDisbursementAnalyticsService,
   type NotificationPayload,
   type NotificationChannel,
 } from './handlers'

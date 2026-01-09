@@ -158,11 +158,9 @@ export function CommandPalette({
     // Only trigger state changes when isOpen transitions from false to true
     if (isOpen && !prevIsOpenRef.current) {
       inputRef.current?.focus()
-      // Reset state synchronously before mount completes
-      /* eslint-disable react-hooks/set-state-in-effect -- State reset on modal open is intentional */
+      // Reset state synchronously before mount completes (intentional setState in effect)
       setQueryState('')
       setSelectedIndex(0)
-      /* eslint-enable react-hooks/set-state-in-effect */
     }
     prevIsOpenRef.current = isOpen
   }, [isOpen])

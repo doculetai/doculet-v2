@@ -14,7 +14,6 @@ export {
 
   // Button components
   Button,
-  DangerButton,
   type ButtonProps,
   buttonVariants,
 

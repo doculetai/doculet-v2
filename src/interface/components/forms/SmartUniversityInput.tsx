@@ -171,6 +171,19 @@ export function SmartUniversityInput({
     [onChange, onUniversitySelect]
   )
 
+  // Handle suggestion selection
+  const handleSelectSuggestion = useCallback(
+    (suggestion: UniversitySuggestion) => {
+      onChange(suggestion.label)
+      setShowSuggestions(false)
+      setSelectedIndex(-1)
+      if (onUniversitySelect) {
+        onUniversitySelect(suggestion)
+      }
+    },
+    [onChange, onUniversitySelect]
+  )
+
   // Handle keyboard navigation
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -188,7 +201,10 @@ export function SmartUniversityInput({
         case 'Enter':
           e.preventDefault()
           if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
-            handleSelectSuggestion(suggestions[selectedIndex])
+            const suggestion = suggestions[selectedIndex]
+            if (suggestion) {
+              handleSelectSuggestion(suggestion)
+            }
           }
           break
         case 'Escape':
@@ -196,20 +212,7 @@ export function SmartUniversityInput({
           break
       }
     },
-    [showSuggestions, suggestions, selectedIndex]
-  )
-
-  // Handle suggestion selection
-  const handleSelectSuggestion = useCallback(
-    (suggestion: UniversitySuggestion) => {
-      onChange(suggestion.label)
-      setShowSuggestions(false)
-      setSelectedIndex(-1)
-      if (onUniversitySelect) {
-        onUniversitySelect(suggestion)
-      }
-    },
-    [onChange, onUniversitySelect]
+    [showSuggestions, suggestions, selectedIndex, handleSelectSuggestion]
   )
 
   // Close suggestions when clicking outside

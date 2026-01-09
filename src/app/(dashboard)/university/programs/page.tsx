@@ -9,10 +9,11 @@
  * - Create/edit programs
  */
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { Button, Badge, Input, Card, Modal, ErrorState } from '@/interface/components/ui'
+import { useToast } from '@/interface/components/ui/Toast'
 import { ProgramCard } from '@/interface/components/university'
-import { usePrograms, type ProgramFilters } from '@/lib/react-query/hooks'
+import { usePrograms, useCreateProgram, useUpdateProgram, useDeleteProgram, type ProgramFilters } from '@/lib/react-query/hooks'
 
 // ============================================================================
 // Types
@@ -58,6 +59,17 @@ const levelLabels: Record<ProgramLevel, string> = {
 // Programs Page Component
 // ============================================================================
 
+// Default form state
+const defaultFormState = {
+  name: '',
+  code: '',
+  faculty: 'Sciences',
+  level: 'undergraduate' as ProgramLevel,
+  duration: 4,
+  minimumJambScore: 200,
+  description: '',
+}
+
 export default function ProgramsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState<ProgramLevel | 'all'>('all')
@@ -66,6 +78,20 @@ export default function ProgramsPage() {
   const [selectedProgram, setSelectedProgram] = useState<any>(null)
   const [page, _setPage] = useState(1)
   const limit = 50
+
+  // Form state for create modal
+  const [createForm, setCreateForm] = useState(defaultFormState)
+
+  // Form state for edit modal
+  const [editForm, setEditForm] = useState(defaultFormState)
+
+  // Toast notifications
+  const toast = useToast()
+
+  // Mutations
+  const createProgramMutation = useCreateProgram()
+  const updateProgramMutation = useUpdateProgram()
+  const deleteProgramMutation = useDeleteProgram()
 
   // Map page level filter to API type filter
   const apiTypeFilter = useMemo((): ProgramFilters['type'] => {
@@ -113,6 +139,90 @@ export default function ProgramsPage() {
 
   // Filter programs (already filtered by API, but keep for consistency)
   const filteredPrograms = programs
+
+  // Handle edit program selection - populate edit form
+  const handleSelectProgram = useCallback((program: any) => {
+    setEditForm({
+      name: program.name,
+      code: program.code,
+      faculty: program.faculty,
+      level: program.level,
+      duration: program.duration,
+      minimumJambScore: program.minimumJambScore,
+      description: program.description,
+    })
+    setSelectedProgram(program)
+  }, [])
+
+  // Handle create program submission
+  const handleCreateProgram = async () => {
+    if (!createForm.name.trim() || !createForm.code.trim()) {
+      toast.error('Validation error', 'Program name and code are required')
+      return
+    }
+
+    try {
+      await createProgramMutation.mutateAsync({
+        universityId: '', // Will be set by backend from auth context
+        name: createForm.name,
+        code: createForm.code,
+        type: createForm.level === 'undergraduate' ? 'undergraduate' : createForm.level === 'postgraduate' ? 'masters' : 'diploma',
+        department: createForm.faculty,
+        description: createForm.description,
+        funding: [], // Will be configured separately
+        intakes: [], // Will be configured separately
+      })
+
+      toast.success('Program created', `${createForm.name} has been created successfully`)
+      setIsCreateModalOpen(false)
+      setCreateForm(defaultFormState)
+    } catch (error) {
+      toast.error('Failed to create program', error instanceof Error ? error.message : 'An error occurred')
+    }
+  }
+
+  // Handle update program submission
+  const handleUpdateProgram = async () => {
+    if (!selectedProgram || !editForm.name.trim() || !editForm.code.trim()) {
+      toast.error('Validation error', 'Program name and code are required')
+      return
+    }
+
+    try {
+      await updateProgramMutation.mutateAsync({
+        id: selectedProgram.id,
+        data: {
+          name: editForm.name,
+          code: editForm.code,
+          type: editForm.level === 'undergraduate' ? 'undergraduate' : editForm.level === 'postgraduate' ? 'masters' : 'diploma',
+          department: editForm.faculty,
+          description: editForm.description,
+        },
+      })
+
+      toast.success('Program updated', `${editForm.name} has been updated successfully`)
+      setSelectedProgram(null)
+    } catch (error) {
+      toast.error('Failed to update program', error instanceof Error ? error.message : 'An error occurred')
+    }
+  }
+
+  // Handle delete program
+  const handleDeleteProgram = async () => {
+    if (!selectedProgram) return
+
+    if (!window.confirm(`Are you sure you want to delete "${selectedProgram.name}"? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      await deleteProgramMutation.mutateAsync(selectedProgram.id)
+      toast.success('Program deleted', `${selectedProgram.name} has been deleted`)
+      setSelectedProgram(null)
+    } catch (error) {
+      toast.error('Failed to delete program', error instanceof Error ? error.message : 'An error occurred')
+    }
+  }
 
   // Loading state
   if (isLoading) {
@@ -175,7 +285,7 @@ export default function ProgramsPage() {
                 placeholder="Search by program name, code, or faculty..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                leftIcon={<SearchIcon className="w-4 h-4" />}
+                startIcon={<SearchIcon className="w-4 h-4" />}
               />
             </div>
 
@@ -235,7 +345,7 @@ export default function ProgramsPage() {
           <ProgramCard
             key={program.id}
             program={program}
-            onEdit={() => setSelectedProgram(program)}
+            onEdit={() => handleSelectProgram(program)}
             className="animate-fade-up"
             style={{ animationDelay: `${(index + 2) * 50}ms` }}
           />
@@ -262,19 +372,36 @@ export default function ProgramsPage() {
       {/* Create Program Modal */}
       <Modal
         isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
+        onClose={() => {
+          setIsCreateModalOpen(false)
+          setCreateForm(defaultFormState)
+        }}
         title="Add New Program"
         size="lg"
       >
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <Input label="Program Name" placeholder="e.g., Computer Science" />
-            <Input label="Program Code" placeholder="e.g., CSC" />
+            <Input
+              label="Program Name"
+              placeholder="e.g., Computer Science"
+              value={createForm.name}
+              onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+            />
+            <Input
+              label="Program Code"
+              placeholder="e.g., CSC"
+              value={createForm.code}
+              onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-label-sm text-fg mb-2">Faculty</label>
-              <select className="w-full px-3 py-2 rounded-lg bg-surface border border-border-light text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
+              <select
+                className="w-full px-3 py-2 rounded-lg bg-surface border border-border-light text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+                value={createForm.faculty}
+                onChange={(e) => setCreateForm({ ...createForm, faculty: e.target.value })}
+              >
                 <option>Sciences</option>
                 <option>Engineering</option>
                 <option>Medicine</option>
@@ -286,7 +413,11 @@ export default function ProgramsPage() {
             </div>
             <div>
               <label className="block text-label-sm text-fg mb-2">Level</label>
-              <select className="w-full px-3 py-2 rounded-lg bg-surface border border-border-light text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand">
+              <select
+                className="w-full px-3 py-2 rounded-lg bg-surface border border-border-light text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+                value={createForm.level}
+                onChange={(e) => setCreateForm({ ...createForm, level: e.target.value as ProgramLevel })}
+              >
                 <option value="undergraduate">Undergraduate</option>
                 <option value="postgraduate">Postgraduate</option>
                 <option value="diploma">Diploma</option>
@@ -294,8 +425,20 @@ export default function ProgramsPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Input label="Duration (Years)" type="number" placeholder="4" />
-            <Input label="Minimum JAMB Score" type="number" placeholder="250" />
+            <Input
+              label="Duration (Years)"
+              type="number"
+              placeholder="4"
+              value={String(createForm.duration)}
+              onChange={(e) => setCreateForm({ ...createForm, duration: Number(e.target.value) || 4 })}
+            />
+            <Input
+              label="Minimum JAMB Score"
+              type="number"
+              placeholder="250"
+              value={String(createForm.minimumJambScore)}
+              onChange={(e) => setCreateForm({ ...createForm, minimumJambScore: Number(e.target.value) || 0 })}
+            />
           </div>
           <div>
             <label className="block text-label-sm text-fg mb-2">Description</label>
@@ -303,6 +446,8 @@ export default function ProgramsPage() {
               className="w-full px-3 py-2 rounded-lg bg-surface border border-border-light text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none"
               rows={3}
               placeholder="Brief description of the program..."
+              value={createForm.description}
+              onChange={(e) => setCreateForm({ ...createForm, description: e.target.value })}
             />
           </div>
           <div className="pt-4 border-t border-border-light">
@@ -313,10 +458,22 @@ export default function ProgramsPage() {
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t border-border-light mt-4">
-          <Button variant="secondary" onClick={() => setIsCreateModalOpen(false)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setIsCreateModalOpen(false)
+              setCreateForm(defaultFormState)
+            }}
+            disabled={createProgramMutation.isPending}
+          >
             Cancel
           </Button>
-          <Button variant="primary" onClick={() => setIsCreateModalOpen(false)}>
+          <Button
+            variant="primary"
+            onClick={handleCreateProgram}
+            loading={createProgramMutation.isPending}
+            loadingText="Creating..."
+          >
             Create Program
           </Button>
         </div>
@@ -332,19 +489,29 @@ export default function ProgramsPage() {
         >
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <Input label="Program Name" defaultValue={selectedProgram.name} />
-              <Input label="Program Code" defaultValue={selectedProgram.code} />
+              <Input
+                label="Program Name"
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              />
+              <Input
+                label="Program Code"
+                value={editForm.code}
+                onChange={(e) => setEditForm({ ...editForm, code: e.target.value })}
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <Input
                 label="Duration (Years)"
                 type="number"
-                defaultValue={selectedProgram.duration}
+                value={String(editForm.duration)}
+                onChange={(e) => setEditForm({ ...editForm, duration: Number(e.target.value) || 4 })}
               />
               <Input
                 label="Minimum JAMB Score"
                 type="number"
-                defaultValue={selectedProgram.minimumJambScore}
+                value={String(editForm.minimumJambScore)}
+                onChange={(e) => setEditForm({ ...editForm, minimumJambScore: Number(e.target.value) || 0 })}
               />
             </div>
             <div>
@@ -352,7 +519,8 @@ export default function ProgramsPage() {
               <textarea
                 className="w-full px-3 py-2 rounded-lg bg-surface border border-border-light text-body-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand resize-none"
                 rows={3}
-                defaultValue={selectedProgram.description}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
               />
             </div>
             <div className="pt-4 border-t border-border-light">
@@ -392,15 +560,30 @@ export default function ProgramsPage() {
             </div>
           </div>
           <div className="flex justify-between gap-3 pt-4 border-t border-border-light mt-4">
-            <Button variant="secondary" onClick={() => setSelectedProgram(null)}>
+            <Button
+              variant="secondary"
+              onClick={handleDeleteProgram}
+              disabled={updateProgramMutation.isPending || deleteProgramMutation.isPending}
+              loading={deleteProgramMutation.isPending}
+            >
               <TrashIcon className="w-4 h-4 mr-1" />
               Delete Program
             </Button>
             <div className="flex gap-3">
-              <Button variant="secondary" onClick={() => setSelectedProgram(null)}>
+              <Button
+                variant="secondary"
+                onClick={() => setSelectedProgram(null)}
+                disabled={updateProgramMutation.isPending || deleteProgramMutation.isPending}
+              >
                 Cancel
               </Button>
-              <Button variant="primary" onClick={() => setSelectedProgram(null)}>
+              <Button
+                variant="primary"
+                onClick={handleUpdateProgram}
+                loading={updateProgramMutation.isPending}
+                loadingText="Saving..."
+                disabled={deleteProgramMutation.isPending}
+              >
                 Save Changes
               </Button>
             </div>

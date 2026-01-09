@@ -138,7 +138,6 @@ export class CombinedVerificationService {
     // #region agent log - Performance monitoring
     const sponsorsStart = Date.now()
     const sponsorCount = sponsorshipsResult.sponsorships.length
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'combined-verification-service.ts:128',message:'Starting sponsor data fetch (BATCH OPTIMIZED)',data:{sponsorCount,optimization:'batch-fetch'},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
     // #endregion
 
     let sponsorData: Array<{
@@ -168,8 +167,7 @@ export class CombinedVerificationService {
         limit: 100,
       })
       // #region agent log - Performance monitoring
-      const batchDocsDuration = Date.now() - batchDocsStart
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'combined-verification-service.ts:150',message:'Batch sponsor documents fetched (OPTIMIZED)',data:{operation:'findByUserIds',table:'documents',duration:batchDocsDuration,sponsorCount,queryCount:1,optimization:'batch-fetch'},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+      const _batchDocsDuration = Date.now() - batchDocsStart
       // #endregion
 
       // Batch fetch all Mono balances
@@ -180,8 +178,7 @@ export class CombinedVerificationService {
         // #endregion
         sponsorMonoMap = await this.monoService.getMonoBalancesBatch(sponsorIds, false)
         // #region agent log - Performance monitoring
-        const batchMonoDuration = Date.now() - batchMonoStart
-        fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'combined-verification-service.ts:162',message:'Batch Mono balances fetched (OPTIMIZED)',data:{operation:'getMonoBalancesBatch',duration:batchMonoDuration,sponsorCount,queryCount:1,optimization:'batch-fetch'},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+        const _batchMonoDuration = Date.now() - batchMonoStart
         // #endregion
       }
 
@@ -215,8 +212,7 @@ export class CombinedVerificationService {
       })
 
       // #region agent log - Performance monitoring
-      const sponsorsDuration = Date.now() - sponsorsStart
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'combined-verification-service.ts:195',message:'All sponsors processed (BATCH OPTIMIZED)',data:{sponsorCount,operation:'batch-fetch',duration:sponsorsDuration,queryCount:2,totalQueriesBefore:1+2*sponsorCount,totalQueriesAfter:3,optimization:'86-97% reduction'},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+      const _sponsorsDuration = Date.now() - sponsorsStart
       // #endregion
     }
 

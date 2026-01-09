@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState, useMemo } from 'react'
+import Link from 'next/link'
 import { Button } from '@/interface/components/ui/Button'
 import { Card, CardContent } from '@/interface/components/ui/Card'
 import { cn } from '@/lib/utils'
@@ -284,9 +285,9 @@ export function CompletionStep({
           {/* Help text */}
           <p className="text-body-sm text-fg-muted mt-6">
             Need help getting started?{' '}
-            <a href="/help" className="text-brand hover:underline">
+            <Link href="/help" className="text-brand hover:underline">
               Check our guides
-            </a>
+            </Link>
           </p>
         </CardContent>
       </Card>

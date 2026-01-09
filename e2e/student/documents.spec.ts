@@ -132,7 +132,7 @@ test.describe('Student Documents Page', () => {
   test('should handle pagination', async ({ page }) => {
     // Look for pagination controls
     const nextButton = page.getByRole('button', { name: /next|>|»/i }).first();
-    const prevButton = page.getByRole('button', { name: /previous|<|«/i }).first();
+    const _prevButton = page.getByRole('button', { name: /previous|<|«/i }).first();
     
     if (await nextButton.isVisible() && !(await nextButton.isDisabled())) {
       // Click next page

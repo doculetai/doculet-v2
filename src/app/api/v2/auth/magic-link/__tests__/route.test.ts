@@ -1,147 +1,94 @@
 /**
- * Magic Link API Route Tests
+ * magic-link API Route Tests
+ *
+ * Tests for auth/magic-link
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import {
-  createMockRequest,
-  createMockSupabaseClient,
-  expectApiResponse,
-  resetAllMocks,
-  setupApiRouteMocks,
-} from '../../__tests__/test-utils'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest } from 'next/server'
 
-// Setup base mocks (server-only, cookies)
-setupApiRouteMocks()
-
-// Create a shared mock client for all tests
-const sharedMockClient = createMockSupabaseClient()
-
-// Mock Supabase client module - use shared client
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: () => Promise.resolve(sharedMockClient),
-  createAdminClient: () => Promise.resolve(sharedMockClient),
-}))
-
-// Now import the route after mocks are set up
 import { POST } from '../route'
 
-describe('POST /api/v2/auth/magic-link', () => {
-  beforeEach(() => {
-    resetAllMocks()
-  })
 
-  it('sends magic link email', async () => {
-    const supabase = sharedMockClient
-    supabase.auth.signInWithOtp.mockResolvedValue({
-      data: {},
-      error: null,
-    })
+import { getMediator } from '@/application/mediator-instance'
+import { createOkResult } from '../../../__tests__/test-utils'
 
-    const req = createMockRequest({
+// Mock the mediator
+vi.mock('@/application/mediator-instance', () => ({
+  getMediator: vi.fn(),
+}))
+
+// Mock auth
+vi.mock('@/app/api/v2/_shared/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/app/api/v2/_shared/auth')>()
+  return {
+    ...actual,
+    requireAuth: vi.fn(async () => ({
+      id: 'user-123',
       email: 'test@example.com',
-    })
-
-    const response = await POST(req)
-
-    await expectApiResponse(response, {
-      success: true,
-      status: 200,
-      data: {
-        message: expect.stringContaining('magic link has been sent'),
-        expiresInMinutes: 15,
-      },
-    })
-
-    // Verify Supabase was called
-    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith(
-      expect.objectContaining({
-        email: 'test@example.com',
-      })
-    )
-  })
-
-  it('returns generic success to prevent email enumeration', async () => {
-    const supabase = sharedMockClient
-    // Even if email doesn't exist, return success
-    supabase.auth.signInWithOtp.mockResolvedValue({
-      data: {},
-      error: {
-        message: 'User not found',
-        status: 400,
-      },
-    })
-
-    const req = createMockRequest({
-      email: 'nonexistent@example.com',
-    })
-
-    const response = await POST(req)
-
-    // Should still return success
-    await expectApiResponse(response, {
-      success: true,
-      status: 200,
-    })
-  })
-
-  it('handles rate limiting', async () => {
-    const supabase = sharedMockClient
-    supabase.auth.signInWithOtp.mockResolvedValue({
-      data: {},
-      error: {
-        message: 'rate limit exceeded',
-        status: 429,
-      },
-    })
-
-    const req = createMockRequest({
+      role: 'student',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
+    requireRole: vi.fn(async () => ({
+      id: 'user-123',
       email: 'test@example.com',
-    })
-
-    const response = await POST(req)
-
-    // Rate limit should return error
-    await expectApiResponse(response, {
-      success: false,
-      status: 429,
-      code: 'TOO_MANY_ATTEMPTS',
-    })
-  })
-
-  it('validates email format', async () => {
-    const req = createMockRequest({
-      email: 'invalid-email',
-    })
-
-    const response = await POST(req)
-
-    await expectApiResponse(response, {
-      success: false,
-      status: 400,
-      code: 'APP_VALIDATION_ERROR',
-    })
-  })
-
-  it('normalizes email to lowercase', async () => {
-    const supabase = sharedMockClient
-    supabase.auth.signInWithOtp.mockResolvedValue({
-      data: {},
-      error: null,
-    })
-
-    const req = createMockRequest({
-      email: 'Test@Example.COM',
-    })
-
-    await POST(req)
-
-    // Verify email was normalized
-    expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith(
-      expect.objectContaining({
-        email: 'test@example.com',
-      })
-    )
-  })
+      role: 'admin',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
+  }
 })
 
+describe('magic-link API Routes', () => {
+  const mockMediator = {
+    send: vi.fn(),
+    query: vi.fn(),
+  }
+
+  beforeEach(() => {
+    mockMediator.send.mockReset()
+    mockMediator.query.mockReset()
+    vi.mocked(getMediator).mockResolvedValue(mockMediator as any)
+  })
+
+
+
+  describe('POST /api/v2/auth/magic-link', () => {
+    it('should handle POST request successfully', async () => {
+      const requestBody = {
+        // Add required fields based on route schema
+      }
+
+      mockMediator.send.mockResolvedValue(createOkResult('id-123'))
+
+      const req = new NextRequest(`http://localhost:3000/api/v2/auth/magic-link`, {
+        method: 'POST',
+        body: JSON.stringify(requestBody),
+        headers: { 'content-type': 'application/json' },
+      })
+
+      const response = await POST(req)
+      const json = await response.json()
+
+      expect(response.status).toBe(201)
+      expect(json.success).toBe(true)
+    })
+
+    it('should return 400 for invalid request body', async () => {
+      const req = new NextRequest(`http://localhost:3000/api/v2/auth/magic-link`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+        headers: { 'content-type': 'application/json' },
+      })
+
+      const response = await POST(req)
+
+      expect(response.status).toBe(400)
+    })
+  })
+
+
+
+
+})

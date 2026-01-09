@@ -11,8 +11,6 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Verification } from '../verification'
-import { VerificationId } from '../../value-objects/verification-id'
-import { VerificationStatus } from '../../value-objects/verification-status'
 import { DocumentId } from '@/domain/document/value-objects/document-id'
 import { UserId } from '@/domain/shared/value-objects/user-id'
 import { VerificationTier } from '@/domain/shared/value-objects/verification-tier'

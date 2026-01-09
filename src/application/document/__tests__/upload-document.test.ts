@@ -9,7 +9,7 @@ import type { IDocumentRepository } from '@/domain/document/repositories'
 
 // Valid UUIDs for testing
 const TEST_USER_ID = '550e8400-e29b-41d4-a716-446655440000'
-const TEST_USER_ID_2 = '550e8400-e29b-41d4-a716-446655440001'
+const _TEST_USER_ID_2 = '550e8400-e29b-41d4-a716-446655440001'
 // Valid SHA-256 hash (64 hex characters)
 const TEST_FILE_HASH = 'abc123def456789abc123def456789abcdef0123456789abcdef0123456789ab'
 

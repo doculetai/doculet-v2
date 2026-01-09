@@ -105,7 +105,7 @@ function mapApiStatusToPageStatus(
 /**
  * Map API document type to page document type
  */
-function mapApiDocumentTypeToPageType(
+function _mapApiDocumentTypeToPageType(
   apiType: string
 ): DocumentType {
   const typeMap: Record<string, DocumentType> = {

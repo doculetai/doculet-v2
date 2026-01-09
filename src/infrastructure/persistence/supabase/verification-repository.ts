@@ -263,6 +263,46 @@ export class VerificationSupabaseRepository
     }
   }
 
+  /**
+   * Save a verification step result to the verification_results table
+   */
+  async saveResult(verificationId: VerificationId, result: import('@/domain/verification/entities/verification-result').VerificationResult): Promise<void> {
+    const RESULTS_TABLE = 'verification_results'
+
+    // Map step type to DB enum values
+    const stepTypeMap: Record<string, string> = {
+      'ai_analysis': 'ai_analysis',
+      'bank_statement_fetch': 'bank_statement_fetch',
+      'bank_balance_check': 'account_balance_check',
+      'bank_transaction_analysis': 'transaction_analysis',
+      'bvn_verification': 'bvn_verification',
+      'nin_verification': 'nin_verification',
+      'identity_matching': 'identity_match',
+      'fraud_check': 'manual_review', // Map fraud_check to manual_review for now
+    }
+
+    const insertData = {
+      id: result.id.value,
+      verification_id: verificationId.value,
+      step_type: stepTypeMap[result.stepType] || result.stepType,
+      success: result.success,
+      confidence: result.confidence.value / 100, // Convert from 0-100 to 0-1 for DB
+      details: result.rawData || {},
+      error_message: result.errorMessage || null,
+      started_at: result.executedAt.toISOString(),
+      completed_at: new Date().toISOString(),
+      duration_ms: result.durationMs,
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (this.client.from(RESULTS_TABLE) as any).insert(insertData)
+
+    if (error) {
+      console.error('saveResult error:', error)
+      throw new Error(`Failed to save verification result: ${error.message}`)
+    }
+  }
+
   async exists(id: VerificationId): Promise<boolean> {
     const { count, error } = await this.client
       .from(TABLE_NAME)

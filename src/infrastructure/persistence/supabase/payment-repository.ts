@@ -304,7 +304,7 @@ export class PaymentSupabaseRepository
     try {
       const data = PaymentMapper.toPersistence(payment)
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const { error } = await this.client
         .from(PAYMENTS_TABLE)
         .insert(data as any)
@@ -335,7 +335,7 @@ export class PaymentSupabaseRepository
     try {
       const data = PaymentMapper.toPersistence(payment)
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
       const { error, data: updateResult } = await this.client
         .from(PAYMENTS_TABLE)
         .update(data as any)

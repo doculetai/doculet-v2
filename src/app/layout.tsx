@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { Inter, IBM_Plex_Mono } from 'next/font/google'
 import { ReactQueryProvider } from '@/lib/react-query/provider'
 import { ToastProvider } from '@/interface/components/ui'
-import { getFaviconMetadata } from '@/interface/components/branding/Favicon'
+// getFaviconMetadata removed - not currently used
+// import { getFaviconMetadata } from '@/interface/components/branding/Favicon'
 import './globals.css'
 
 const inter = Inter({

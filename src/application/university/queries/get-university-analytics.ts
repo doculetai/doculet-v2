@@ -23,7 +23,7 @@ export class GetUniversityAnalyticsHandler
   constructor() {}
 
   async execute(
-    query: GetUniversityAnalyticsQuery
+    _query: GetUniversityAnalyticsQuery
   ): Promise<Result<UniversityAnalyticsDTO, ApplicationError>> {
     // Mock data for now
     const mockAnalytics: UniversityAnalyticsDTO = {

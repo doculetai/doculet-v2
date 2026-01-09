@@ -57,7 +57,7 @@ async function globalSetup(config: FullConfig): Promise<void> {
       // eslint-disable-next-line no-console
       console.log(`[Global Setup] Session created for ${role}`);
     } catch (error) {
-      // eslint-disable-next-line no-console
+       
       console.error(`[Global Setup] Failed to create session for ${role}:`, error);
       // Create empty storage state to prevent test failures
       createEmptyStorageState(storagePath);

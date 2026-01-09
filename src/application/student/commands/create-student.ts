@@ -9,8 +9,7 @@
 import { BaseCommand, type ICommandHandler } from '@/application/shared/cqrs'
 import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
 import { Result } from '@/domain/shared/types'
-import { UserId as UserDomainUserId } from '@/domain/shared/value-objects/user-id'
-import { UserId as SharedUserId } from '@/domain/shared/value-objects/user-id'
+import { UserId } from '@/domain/shared/value-objects/user-id'
 import type { IUserRepository } from '@/domain/user/repositories'
 import { Student, type IStudentRepository } from '@/domain/student'
 import { AcademicLevel, StudyMode } from '@/domain/student/value-objects'
@@ -55,9 +54,9 @@ export class CreateStudentHandler
   async execute(
     command: CreateStudentCommand
   ): Promise<Result<string, ApplicationError>> {
-    // 1. Validate user ID for user domain
-    const userDomainIdResult = UserDomainUserId.create(command.userId)
-    if (!Result.isOk(userDomainIdResult)) {
+    // 1. Validate user ID
+    const userIdResult = UserId.create(command.userId)
+    if (!Result.isOk(userIdResult)) {
       return Result.fail(
         new ApplicationError(
           AppErrorCodes.APP_VALIDATION_ERROR,
@@ -67,7 +66,7 @@ export class CreateStudentHandler
     }
 
     // 2. Load and validate the user exists with student role
-    const userResult = await this.userRepository.findById(userDomainIdResult.value)
+    const userResult = await this.userRepository.findById(userIdResult.value)
     if (!Result.isOk(userResult)) {
       return Result.fail(
         new ApplicationError(
@@ -89,20 +88,9 @@ export class CreateStudentHandler
       )
     }
 
-    // 4. Create shared UserId for student domain operations
-    const sharedUserIdResult = SharedUserId.create(command.userId)
-    if (!Result.isOk(sharedUserIdResult)) {
-      return Result.fail(
-        new ApplicationError(
-          AppErrorCodes.APP_VALIDATION_ERROR,
-          'Invalid user ID format'
-        )
-      )
-    }
-
-    // 5. Check if student profile already exists
+    // 4. Check if student profile already exists
     const existingStudent = await this.studentRepository.findByUserId(
-      sharedUserIdResult.value
+      userIdResult.value
     )
     if (Result.isOk(existingStudent)) {
       return Result.fail(
@@ -138,7 +126,7 @@ export class CreateStudentHandler
 
     // 7. Create the student aggregate
     const studentResult = Student.create({
-      userId: sharedUserIdResult.value,
+      userId: userIdResult.value,
       targetUniversity: command.targetUniversity,
       targetProgram: command.targetProgram,
       intakeYear: command.intakeYear,

@@ -14,7 +14,7 @@
 export * from './shared'
 
 // Mediator
-export { createConfiguredMediator, type MediatorDependencies } from './mediator-factory'
+export { createConfiguredMediator, type HandlerDependencies } from './mediator-factory'
 export { getMediator, getAdminMediator } from './mediator-instance'
 
 // Bounded Context Coordinators

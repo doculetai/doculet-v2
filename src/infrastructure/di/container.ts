@@ -175,7 +175,7 @@ export function createContainer(config: ContainerConfig): Container {
   container.bind<ContainerConfig>(TYPES.IConfig).toConstantValue(config)
 
   if (config.debug) {
-    console.log('[DI] Container created with config:', {
+    console.debug('[DI] Container created with config:', {
       environment: config.environment,
       defaultScope: config.defaultScope ?? 'Singleton',
     })
@@ -218,15 +218,15 @@ export async function loadModules(
     // Config not bound yet, use defaults
   }
 
-  for (const module of modules) {
+  for (const mod of modules) {
     if (config?.debug) {
-      console.log(`[DI] Loading module: ${module.name}`)
+      console.debug(`[DI] Loading module: ${mod.name}`)
     }
 
-    await container.load(module.getModule())
+    await container.load(mod.getModule())
 
     if (config?.debug) {
-      console.log(`[DI] Module loaded: ${module.name}`)
+      console.debug(`[DI] Module loaded: ${mod.name}`)
     }
   }
 }
@@ -246,15 +246,15 @@ export function loadModulesSync(
     // Config not bound yet, use defaults
   }
 
-  for (const module of modules) {
+  for (const mod of modules) {
     if (config?.debug) {
-      console.log(`[DI] Loading module: ${module.name}`)
+      console.debug(`[DI] Loading module: ${mod.name}`)
     }
 
-    container.loadSync(module.getModule())
+    container.loadSync(mod.getModule())
 
     if (config?.debug) {
-      console.log(`[DI] Module loaded: ${module.name}`)
+      console.debug(`[DI] Module loaded: ${mod.name}`)
     }
   }
 }

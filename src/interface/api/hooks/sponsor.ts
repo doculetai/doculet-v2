@@ -390,3 +390,41 @@ export function useSponsorVerifications(
       ),
   })
 }
+
+// ============================================================================
+// Mutation Hooks
+// ============================================================================
+
+export interface CreateDisbursementRequest {
+  recipientId: string
+  amountKobo: number
+  currency?: string
+  purpose: 'tuition' | 'accommodation' | 'living_expenses' | 'books' | 'travel' | 'other'
+  recipientType: 'student' | 'university' | 'vendor'
+  sponsorshipId?: string
+  purposeDescription?: string
+  notes?: string
+  scheduledFor?: string
+}
+
+export interface CreateDisbursementResponse {
+  disbursementId: string
+}
+
+/**
+ * Create a new disbursement
+ */
+export function useCreateDisbursement() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: CreateDisbursementRequest) =>
+      fetchApi<CreateDisbursementResponse>('/api/v2/sponsor/disbursements', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: sponsorKeys.disbursements.all() })
+    },
+  })
+}

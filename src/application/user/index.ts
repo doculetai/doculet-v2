@@ -18,6 +18,8 @@ export {
   ActivateUserHandler,
   DeactivateUserCommand,
   DeactivateUserHandler,
+  SuspendUserCommand,
+  SuspendUserHandler,
   ChangeRoleCommand,
   ChangeRoleHandler,
   DeleteUserCommand,

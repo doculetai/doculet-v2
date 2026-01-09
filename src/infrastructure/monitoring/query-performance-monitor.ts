@@ -167,29 +167,11 @@ class QueryPerformanceMonitor {
   /**
    * Send query metrics to debug log
    */
-  private sendToDebugLog(metrics: QueryMetrics): void {
+  private sendToDebugLog(_metrics: QueryMetrics): void {
+    // Debug logging disabled - no-op implementation
+    // TODO: Implement debug log endpoint if needed
     try {
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          location: metrics.location,
-          message: 'Query executed',
-          data: {
-            operation: metrics.operation,
-            table: metrics.table,
-            queryType: metrics.queryType,
-            duration: metrics.duration,
-            queryCount: metrics.queryCount,
-            rowCount: metrics.rowCount,
-            error: metrics.error,
-          },
-          timestamp: metrics.timestamp,
-          sessionId: 'debug-session',
-          runId: 'perf-monitoring',
-          hypothesisId: 'PERF',
-        }),
-      }).catch(() => {})
+      // No-op for now
     } catch {
       // Ignore errors
     }
@@ -198,27 +180,11 @@ class QueryPerformanceMonitor {
   /**
    * Send operation summary to debug log
    */
-  private sendOperationSummary(operation: OperationMetrics): void {
+  private sendOperationSummary(_operation: OperationMetrics): void {
+    // Debug logging disabled - no-op implementation
+    // TODO: Implement debug log endpoint if needed
     try {
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          location: operation.location,
-          message: 'Operation completed',
-          data: {
-            operationName: operation.operationName,
-            duration: operation.duration,
-            queryCount: operation.queryCount,
-            queriesByTable: this.groupQueriesByTable(operation.queries),
-            metadata: operation.metadata,
-          },
-          timestamp: Date.now(),
-          sessionId: 'debug-session',
-          runId: 'perf-monitoring',
-          hypothesisId: 'PERF',
-        }),
-      }).catch(() => {})
+      // No-op for now
     } catch {
       // Ignore errors
     }
@@ -234,7 +200,10 @@ class QueryPerformanceMonitor {
       if (!grouped[query.table]) {
         grouped[query.table] = { count: 0, totalDuration: 0 }
       }
-      grouped[query.table].count++
+      const group = grouped[query.table]
+      if (group) {
+        group.count++
+      }
       grouped[query.table].totalDuration += query.duration
     })
 

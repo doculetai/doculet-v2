@@ -24,6 +24,11 @@ import {
   validateParams,
   uuidSchema,
   updateDocumentMetadataSchema,
+  assertCanReadDocument,
+  assertCanUpdateDocument,
+  assertCanDeleteDocument,
+  AuthorizationError,
+  authorizationErrorResponse,
 } from '../../_shared'
 import { z } from 'zod'
 
@@ -56,8 +61,18 @@ export async function GET(req: NextRequest, context: RouteContext) {
       return handleError(result.error)
     }
 
+    // Resource-level authorization check
+    const doc = result.value as { id: string; userId: string; status: string }
+    await assertCanReadDocument(
+      { id: doc.id, ownerId: doc.userId, status: doc.status },
+      user
+    )
+
     return successResponse(result.value)
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return authorizationErrorResponse(error)
+    }
     return handleError(error)
   }
 }
@@ -75,6 +90,20 @@ export async function PUT(req: NextRequest, context: RouteContext) {
     const data = validateBody(updateDocumentMetadataSchema, body)
 
     const mediator = await getMediator()
+
+    // First fetch the document to check authorization
+    const existingDoc = await mediator.query(new GetDocumentByIdQuery(id, user.id))
+    if (Result.isErr(existingDoc)) {
+      return handleError(existingDoc.error)
+    }
+
+    // Resource-level authorization check
+    const docForAuth = existingDoc.value as { id: string; userId: string; status: string }
+    await assertCanUpdateDocument(
+      { id: docForAuth.id, ownerId: docForAuth.userId, status: docForAuth.status },
+      user
+    )
+
     const result = await mediator.send(
       new UpdateDocumentMetadataCommand(
         id,
@@ -96,6 +125,9 @@ export async function PUT(req: NextRequest, context: RouteContext) {
 
     return successResponse(docResult.value)
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return authorizationErrorResponse(error)
+    }
     return handleError(error)
   }
 }
@@ -111,6 +143,20 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
     const { id } = validateParams(paramsSchema, await context.params)
 
     const mediator = await getMediator()
+
+    // First fetch the document to check authorization
+    const existingDoc = await mediator.query(new GetDocumentByIdQuery(id, user.id))
+    if (Result.isErr(existingDoc)) {
+      return handleError(existingDoc.error)
+    }
+
+    // Resource-level authorization check (prevents deleting verified documents)
+    const docForAuth = existingDoc.value as { id: string; userId: string; status: string }
+    await assertCanDeleteDocument(
+      { id: docForAuth.id, ownerId: docForAuth.userId, status: docForAuth.status },
+      user
+    )
+
     const result = await mediator.send(new ArchiveDocumentCommand(id, user.id))
 
     if (Result.isErr(result)) {
@@ -119,6 +165,9 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
 
     return noContentResponse()
   } catch (error) {
+    if (error instanceof AuthorizationError) {
+      return authorizationErrorResponse(error)
+    }
     return handleError(error)
   }
 }

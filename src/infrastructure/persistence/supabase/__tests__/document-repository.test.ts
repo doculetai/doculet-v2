@@ -17,8 +17,6 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { Result } from '@/domain/shared/types'
-import { DocumentNotFoundError } from '@/domain/document/repositories'
 
 describe('DocumentSupabaseRepository', () => {
   // Placeholder for infrastructure integration tests

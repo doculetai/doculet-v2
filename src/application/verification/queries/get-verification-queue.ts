@@ -5,7 +5,8 @@ import { Result, type PaginationParams } from '@/domain/shared/types';
 import { type PaginatedResult } from '@/application/shared/cqrs';
 import type { IVerificationRepository } from '@/domain/verification/repositories';
 import type { PendingReviewDTO } from '../dto';
-import { mapVerificationToPendingReview } from './mappers';
+// Note: mapVerificationToPendingReview will be used when real data is fetched
+import type { mapVerificationToPendingReview as _mapVerificationToPendingReview } from './mappers';
 
 export class GetVerificationQueueQuery extends BaseQuery<PaginatedResult<PendingReviewDTO>> {
   readonly queryType = 'verification.getQueue';
@@ -26,7 +27,7 @@ export class GetVerificationQueueHandler
   constructor(private readonly repository: IVerificationRepository) {}
 
   async execute(
-    query: GetVerificationQueueQuery
+    _query: GetVerificationQueueQuery
   ): Promise<Result<PaginatedResult<PendingReviewDTO>, ApplicationError>> {
     const mockReviews: PendingReviewDTO[] = [
       {

@@ -313,7 +313,7 @@ test.describe('UI Component Rendering', () => {
       await page.waitForLoadState('networkidle');
       
       // Navigate to a non-existent page to trigger 404
-      const response = await page.goto('/non-existent-page-12345', { waitUntil: 'networkidle' }).catch(() => null);
+      const _response = await page.goto('/non-existent-page-12345', { waitUntil: 'networkidle' }).catch(() => null);
       
       // Check for error message
       const errorMessages = page.locator('[role="alert"], [class*="error"], [data-error]');

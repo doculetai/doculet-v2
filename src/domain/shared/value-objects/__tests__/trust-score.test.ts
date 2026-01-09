@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { TrustScore, TRUST_THRESHOLDS } from '../trust-score'
+import { TrustScore } from '../trust-score'
 import { Result } from '@/domain/shared/types'
 import { ValidationError } from '@/domain/shared/errors'
 

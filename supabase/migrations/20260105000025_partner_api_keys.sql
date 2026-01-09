@@ -7,7 +7,7 @@
 
 CREATE TABLE IF NOT EXISTS api_keys (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  partner_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  partner_id UUID REFERENCES doculet_v2.profiles(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   key_prefix TEXT NOT NULL,
   key_hash TEXT NOT NULL,
@@ -96,19 +96,19 @@ END $$;
 -- Row Level Security for api_keys
 -- ============================================================================
 
-ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE doculet_v2.api_keys ENABLE ROW LEVEL SECURITY;
 
 -- Partners can manage their own API keys
-CREATE POLICY "Partners manage own api_keys" ON api_keys
+CREATE POLICY "Partners manage own api_keys" ON doculet_v2.api_keys
   FOR ALL TO authenticated
   USING (partner_id = auth.uid());
 
 -- Admins can view all API keys
-CREATE POLICY "Admins can view all api_keys" ON api_keys
+CREATE POLICY "Admins can view all api_keys" ON doculet_v2.api_keys
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM profiles
+      SELECT 1 FROM doculet_v2.profiles
       WHERE profiles.id = auth.uid()
       AND profiles.role IN ('admin', 'super_admin')
     )
@@ -118,38 +118,38 @@ CREATE POLICY "Admins can view all api_keys" ON api_keys
 -- Row Level Security for webhook_deliveries
 -- ============================================================================
 
-ALTER TABLE webhook_deliveries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE doculet_v2.webhook_deliveries ENABLE ROW LEVEL SECURITY;
 
 -- Partners can view their own webhook deliveries
-CREATE POLICY "Partners view own webhook_deliveries" ON webhook_deliveries
+CREATE POLICY "Partners view own webhook_deliveries" ON doculet_v2.webhook_deliveries
   FOR SELECT TO authenticated
   USING (
     webhook_id IN (
-      SELECT id FROM webhooks WHERE partner_id = auth.uid()
+      SELECT id FROM doculet_v2.webhooks WHERE partner_id = auth.uid()
     )
   );
 
 -- Admins can view all webhook deliveries
-CREATE POLICY "Admins can view all webhook_deliveries" ON webhook_deliveries
+CREATE POLICY "Admins can view all webhook_deliveries" ON doculet_v2.webhook_deliveries
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM profiles
+      SELECT 1 FROM doculet_v2.profiles
       WHERE profiles.id = auth.uid()
       AND profiles.role IN ('admin', 'super_admin')
     )
   );
 
 -- System can insert webhook deliveries (for webhook delivery service)
-CREATE POLICY "System can insert webhook_deliveries" ON webhook_deliveries
+CREATE POLICY "System can insert webhook_deliveries" ON doculet_v2.webhook_deliveries
   FOR INSERT TO authenticated
   WITH CHECK (
     webhook_id IN (
-      SELECT id FROM webhooks WHERE partner_id = auth.uid()
+      SELECT id FROM doculet_v2.webhooks WHERE partner_id = auth.uid()
     )
     OR
     EXISTS (
-      SELECT 1 FROM profiles
+      SELECT 1 FROM doculet_v2.profiles
       WHERE profiles.id = auth.uid()
       AND profiles.role IN ('admin', 'super_admin')
     )
@@ -164,19 +164,19 @@ CREATE OR REPLACE FUNCTION increment_webhook_failure_count()
 RETURNS TRIGGER AS $$
 BEGIN
   IF NEW.success = false THEN
-    UPDATE webhooks
+    UPDATE doculet_v2.webhooks
     SET failure_count = COALESCE(failure_count, 0) + 1,
         last_triggered_at = NEW.delivered_at
     WHERE id = NEW.webhook_id;
 
     -- Mark webhook as failing if failure count exceeds threshold
-    UPDATE webhooks
+    UPDATE doculet_v2.webhooks
     SET status = 'failed'
     WHERE id = NEW.webhook_id
     AND COALESCE(failure_count, 0) >= 5
     AND status = 'active';
   ELSE
-    UPDATE webhooks
+    UPDATE doculet_v2.webhooks
     SET success_count = COALESCE(success_count, 0) + 1,
         failure_count = 0, -- Reset failure count on success
         last_triggered_at = NEW.delivered_at,
@@ -190,9 +190,9 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Trigger for webhook delivery status updates
-DROP TRIGGER IF EXISTS update_webhook_counts ON webhook_deliveries;
+DROP TRIGGER IF EXISTS update_webhook_counts ON doculet_v2.webhook_deliveries;
 CREATE TRIGGER update_webhook_counts
-  AFTER INSERT ON webhook_deliveries
+  AFTER INSERT ON doculet_v2.webhook_deliveries
   FOR EACH ROW
   EXECUTE FUNCTION increment_webhook_failure_count();
 
@@ -200,7 +200,7 @@ CREATE TRIGGER update_webhook_counts
 CREATE OR REPLACE FUNCTION increment_api_key_request_count(key_id UUID)
 RETURNS void AS $$
 BEGIN
-  UPDATE api_keys
+  UPDATE doculet_v2.api_keys
   SET request_count = COALESCE(request_count, 0) + 1,
       last_used_at = NOW()
   WHERE id = key_id;
@@ -211,7 +211,7 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE FUNCTION expire_api_keys()
 RETURNS void AS $$
 BEGIN
-  UPDATE api_keys
+  UPDATE doculet_v2.api_keys
   SET status = 'expired'
   WHERE expires_at IS NOT NULL
   AND expires_at < NOW()

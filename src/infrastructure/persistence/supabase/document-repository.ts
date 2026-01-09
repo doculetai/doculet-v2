@@ -151,16 +151,14 @@ export class DocumentSupabaseRepository
     }
 
     // #region agent log - Performance monitoring
-    const queryDuration = Date.now() - queryStart
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'document-repository.ts:143',message:'Query executed',data:{operation:'findByUserId',table:'documents',queryType:'select',duration:queryDuration,rowCount:data?.length||0,userId},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+    const _queryDuration = Date.now() - queryStart
     // #endregion
 
     // Load documents with their nested entities
     const loadStart = Date.now()
     const documents = await this.loadDocumentsWithRelations(data as unknown as DocumentPersistenceData[] ?? [])
     // #region agent log - Performance monitoring
-    const loadDuration = Date.now() - loadStart
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'document-repository.ts:151',message:'Relations loaded',data:{operation:'loadDocumentsWithRelations',duration:loadDuration,documentCount:documents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+    const _loadDuration = Date.now() - loadStart
     // #endregion
 
     const total = count ?? 0
@@ -218,8 +216,7 @@ export class DocumentSupabaseRepository
     const { data, error } = await builder
 
     // #region agent log - Performance monitoring
-    const batchQueryDuration = Date.now() - batchQueryStart
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'document-repository.ts:195',message:'Batch query executed',data:{operation:'findByUserIds',table:'documents',queryType:'select',duration:batchQueryDuration,rowCount:data?.length||0,userIdsCount:userIds.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+    const _batchQueryDuration = Date.now() - batchQueryStart
     // #endregion
 
     if (error) {
@@ -232,8 +229,7 @@ export class DocumentSupabaseRepository
     const loadStart = Date.now()
     const documents = await this.loadDocumentsWithRelations(data as unknown as DocumentPersistenceData[] ?? [])
     // #region agent log - Performance monitoring
-    const loadDuration = Date.now() - loadStart
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'document-repository.ts:210',message:'Batch relations loaded',data:{operation:'loadDocumentsWithRelations',duration:loadDuration,documentCount:documents.length},timestamp:Date.now(),sessionId:'debug-session',runId:'perf-monitoring',hypothesisId:'PERF'})}).catch(()=>{});
+    const _loadDuration2 = Date.now() - loadStart
     // #endregion
 
     // Group documents by user ID

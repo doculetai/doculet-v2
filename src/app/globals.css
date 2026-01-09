@@ -3,7 +3,7 @@
 /* =============================================================================
    DOCULET V2 - DESIGN SYSTEM
    Premium & Editorial - Cool, Clean Design
-   Deep Blue primary, Teal accent, Zinc grays, Off-white backgrounds
+   Dynamic Primary/Brand Color, Dynamic Gold accent, Zinc grays, Off-white backgrounds
    ============================================================================= */
 
 /* -----------------------------------------------------------------------------
@@ -33,14 +33,14 @@
   --border-strong: #a1a1aa;
   --border-interactive: #71717a;
 
-  /* BRAND COLORS */
-  --brand-primary: #053195;
-  --brand-primary-hover: #042878;
-  --brand-primary-active: #031f5e;
-  --brand-primary-light: #3b82f6;
-  --brand-primary-subtle: rgba(5, 49, 149, 0.08);
-  --brand-gold: #c9a227;
-  --brand-gold-subtle: rgba(201, 162, 39, 0.12);
+  /* BRAND COLORS - Now sourced dynamically from ThemeConfig */
+  --brand-primary: var(--color-primary);
+  --brand-primary-hover: var(--color-primary-foreground);
+  --brand-primary-active: var(--color-secondary);
+  --brand-primary-light: var(--color-secondary-foreground);
+  --brand-primary-subtle: var(--color-brand);
+  --brand-gold: var(--color-brand-gold);
+  --brand-gold-subtle: rgba(var(--brand-gold-rgb), 0.12); /* Assuming RGB will be passed or derived */
 
   /* ACCENT COLORS */
   --accent-teal: #0d9488;
@@ -100,7 +100,7 @@
   --topbar-height: 64px;
 
   /* BRANDING */
-  --brand-primary-rgb: 5, 49, 149;
+  --brand-primary-rgb: var(--color-brand-rgb); /* Will need to derive RGB from hex */
   --content-max-width: 1400px;
 
   /* TRANSITIONS */
@@ -142,8 +142,8 @@
   --border-strong: rgba(255, 255, 255, 0.16);
   --border-interactive: rgba(255, 255, 255, 0.24);
 
-  --brand-primary: #3b82f6;
-  --brand-primary-hover: #60a5fa;
+  --brand-primary: var(--color-primary);
+  --brand-primary-hover: var(--color-primary-foreground);
 
   --status-success: #34d399;
   --status-success-bg: rgba(16, 185, 129, 0.12);
@@ -182,8 +182,8 @@
     --border-strong: rgba(255, 255, 255, 0.16);
     --border-interactive: rgba(255, 255, 255, 0.24);
 
-    --brand-primary: #3b82f6;
-    --brand-primary-hover: #60a5fa;
+    --brand-primary: var(--color-primary);
+    --brand-primary-hover: var(--color-primary-foreground);
 
     --status-success: #34d399;
     --status-success-bg: rgba(16, 185, 129, 0.12);

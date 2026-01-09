@@ -9,6 +9,7 @@ import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
 import { Result } from '@/domain/shared/types'
 import { VerificationId } from '@/domain/verification/value-objects/verification-id'
 import type { IVerificationRepository } from '@/domain/verification/repositories'
+import type { ITrustScoreService } from '@/application/student/services/trust-score-service'
 
 /**
  * Command to calculate trust score
@@ -32,7 +33,10 @@ export class CalculateTrustScoreHandler
 {
   readonly handlesCommand = 'verification.calculateTrustScore'
 
-  constructor(private readonly repository: IVerificationRepository) {}
+  constructor(
+    private readonly repository: IVerificationRepository,
+    private readonly trustScoreService: ITrustScoreService
+  ) {}
 
   async execute(
     command: CalculateTrustScoreCommand
@@ -59,13 +63,13 @@ export class CalculateTrustScoreHandler
       )
     }
 
-    // 3. Calculate trust score (domain operation)
-    const score = verification.calculateTrustScore()
+    // 3. Calculate trust score using the service
+    const score = await this.trustScoreService.calculateScore(verification.studentId)
 
-    // 4. Save changes
-    await this.repository.save(verification)
+    // 4. Note: Trust score is not stored on the verification aggregate
+    // It's calculated on-demand or stored separately if needed
 
     // 5. Return calculated score
-    return Result.ok(score.value)
+    return Result.ok(score)
   }
 }

@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { ILogger, LogContext } from '@/application/shared/logging'
 
 export class ConsoleLogger implements ILogger {

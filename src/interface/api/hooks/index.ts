@@ -274,6 +274,7 @@ export {
   useSponsorAttestations,
   useSponsorInvitations,
   useSponsorVerifications,
+  useCreateDisbursement,
   sponsorKeys,
   type SponsorAnalyticsResponse,
   type SharedDocumentFilters,
@@ -289,6 +290,8 @@ export {
   type SponsorInvitationListResponse,
   type SponsorVerificationFilters,
   type SponsorVerificationListResponse,
+  type CreateDisbursementRequest,
+  type CreateDisbursementResponse,
 } from './sponsor'
 
 // ============================================================================
@@ -492,6 +495,69 @@ export {
   type ImportHistoryResponse,
   type ConfirmImportResult,
 } from './import'
+
+// ============================================================================
+// Subscription Hooks
+// ============================================================================
+export {
+  useSubscription,
+  useSubscriptionById,
+  useSubscriptionPlans,
+  useSubscriptionStats,
+  useCreateSubscription,
+  useCancelSubscription,
+  usePauseSubscription,
+  useResumeSubscription,
+  useUpgradeSubscription,
+  useRenewSubscription,
+  useToggleAutoRenew,
+  subscriptionKeys,
+  type CreateSubscriptionRequest,
+  type CancelSubscriptionRequest,
+  type PauseSubscriptionRequest,
+  type UpgradeSubscriptionRequest,
+} from './subscriptions'
+
+// ============================================================================
+// Transaction Hooks (Additional)
+// ============================================================================
+export {
+  usePendingTransactions,
+  useRecentTransactions,
+  useTransactionByReference,
+  useTransactionStatistics,
+  useCompleteTransaction,
+  useCancelTransaction,
+  useFailTransaction,
+  useRefundTransaction,
+  transactionKeys,
+} from './transactions'
+
+// ============================================================================
+// Status Page Hooks
+// ============================================================================
+export {
+  useSystemStatus,
+  useIncidents,
+  useIncident,
+  useUptime,
+  useCreateIncident,
+  useSubscribeToStatus,
+  statusKeys,
+  type ServiceStatus,
+  type IncidentStatus,
+  type IncidentImpact,
+  type ServiceStatusDTO,
+  type IncidentDTO,
+  type IncidentSummaryDTO,
+  type IncidentUpdateDTO,
+  type SystemStatusResponse,
+  type IncidentListResponse,
+  type ServiceUptimeDTO,
+  type UptimeResponse,
+  type CreateIncidentRequest,
+  type SubscribeStatusRequest,
+} from './status'
 
 // ============================================================================
 // Universities (IPEDS) Hooks

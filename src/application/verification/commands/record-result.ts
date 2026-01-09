@@ -97,11 +97,17 @@ export class RecordVerificationResultHandler
       )
     }
 
-    // 5. Record result on aggregate
-    verification.recordResult(resultEntity.value)
-
-    // 6. Save changes
-    await this.repository.save(verification)
+    // 5. Save the verification result to the verification_results table
+    try {
+      await this.repository.saveResult(verificationIdResult.value, resultEntity.value)
+    } catch (error) {
+      return Result.fail(
+        new ApplicationError(
+          AppErrorCodes.COMMAND_EXECUTION_FAILED,
+          `Failed to save verification result: ${error instanceof Error ? error.message : 'Unknown error'}`
+        )
+      )
+    }
 
     return Result.ok(undefined)
   }

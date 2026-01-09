@@ -16,12 +16,12 @@ import type {
 /**
  * General settings DTO
  */
-export interface GeneralSettingsDTO extends GeneralConfigProps {}
+export type GeneralSettingsDTO = GeneralConfigProps
 
 /**
  * Security settings DTO
  */
-export interface SecuritySettingsDTO extends SecurityConfigProps {}
+export type SecuritySettingsDTO = SecurityConfigProps
 
 /**
  * Email settings DTO (with masked sensitive fields)
@@ -55,7 +55,7 @@ export interface PaymentSettingsDTO {
 /**
  * Notification settings DTO
  */
-export interface NotificationSettingsDTO extends NotificationConfigProps {}
+export type NotificationSettingsDTO = NotificationConfigProps
 
 /**
  * Complete platform settings DTO

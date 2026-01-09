@@ -14,11 +14,17 @@ export {
 } from './notification-handlers'
 export { registerPaymentHandlers, setWalletService } from './payment-handlers'
 export { registerCacheInvalidationHandlers } from './cache-invalidation-handlers'
+export {
+  registerDisbursementHandlers,
+  setNotificationService as setDisbursementNotificationService,
+  setAnalyticsService as setDisbursementAnalyticsService,
+} from './disbursement-handlers'
 
 import { registerAuditHandlers } from './audit-handlers'
 import { registerNotificationHandlers } from './notification-handlers'
 import { registerPaymentHandlers } from './payment-handlers'
 import { registerCacheInvalidationHandlers } from './cache-invalidation-handlers'
+import { registerDisbursementHandlers } from './disbursement-handlers'
 
 /**
  * Register all event handlers
@@ -29,6 +35,7 @@ export function registerAllEventHandlers(): void {
   registerCacheInvalidationHandlers()
   registerNotificationHandlers()
   registerPaymentHandlers()
+  registerDisbursementHandlers()
   registerAuditHandlers() // Audit last (lowest priority)
 
   if (process.env.NODE_ENV === 'development') {

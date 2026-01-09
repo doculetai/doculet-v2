@@ -9,7 +9,7 @@
 import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Button, Card, CardHeader, CardContent, Badge, ErrorState } from '@/interface/components/ui'
+import { Button, Card, CardHeader, CardContent, Badge } from '@/interface/components/ui'
 import { EmptyState } from '@/interface/components/student'
 import {
   ArrowLeft,
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatDistanceToNow } from 'date-fns'
-import { useAttestation, useSignAttestation } from '@/lib/react-query/hooks'
+import { useAttestation } from '@/lib/react-query/hooks'
 
 // ============================================================================
 // Main Component
@@ -34,7 +34,7 @@ export default function AttestationDetailPage() {
 
   // Fetch attestation from API
   const { data: attestation, isLoading, error } = useAttestation(attestationId)
-  const signMutation = useSignAttestation()
+  // signMutation removed - not currently used
   
   // Compute formatted dates using useMemo to avoid impure function calls during render
   const createdAtFormatted = useMemo(() => {
@@ -51,6 +51,20 @@ export default function AttestationDetailPage() {
     if (!attestation?.signedAt) return null
     return formatDistanceToNow(new Date(attestation.signedAt), { addSuffix: true })
   }, [attestation?.signedAt])
+
+  // Map API data to page format - MUST be before early returns per React hooks rules
+  const pageAttestation = useMemo(() => {
+    if (!attestation) return null
+    return {
+      id: attestation.id,
+      documentName: attestation.documentId || 'Attestation Document', // TODO: Get from document
+      documentType: 'Attestation', // TODO: Get from document
+      studentName: 'Student', // TODO: Get student name from related student data
+      studentEmail: '', // Not in attestation DTO
+      status: attestation.status,
+      documentUrl: `#`, // TODO: Get document URL
+    }
+  }, [attestation])
 
   // Loading state
   if (isLoading) {
@@ -87,20 +101,6 @@ export default function AttestationDetailPage() {
       </div>
     )
   }
-
-  // Map API data to page format
-  const pageAttestation = useMemo(() => {
-    if (!attestation) return null
-    return {
-      id: attestation.id,
-      documentName: attestation.documentId || 'Attestation Document', // TODO: Get from document
-      documentType: 'Attestation', // TODO: Get from document
-      studentName: 'Student', // TODO: Get student name from related student data
-      studentEmail: '', // Not in attestation DTO
-      status: attestation.status,
-      documentUrl: `#`, // TODO: Get document URL
-    }
-  }, [attestation])
 
   if (!pageAttestation) return null
 

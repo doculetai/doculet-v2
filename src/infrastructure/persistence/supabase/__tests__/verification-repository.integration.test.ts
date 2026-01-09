@@ -10,7 +10,6 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
-import { Result } from '@/domain/shared/types'
 import { Verification } from '@/domain/verification/aggregates/verification'
 import { VerificationId } from '@/domain/verification/value-objects/verification-id'
 import { VerificationStatus } from '@/domain/verification/value-objects/verification-status'

@@ -11,6 +11,7 @@
 
 import type { DomainEvent } from '@/domain/shared/entities'
 import { createAdminClient, type SupabaseAdminClient } from '../persistence/supabase/client'
+import { eventUpcasterRegistry } from './event-upcaster'
 
 // ============================================================================
 // Types
@@ -95,24 +96,33 @@ export class InMemoryEventStore implements IEventStore {
   }
 
   async getByAggregateId(aggregateId: string, fromVersion?: number): Promise<DomainEvent[]> {
-    return this.events
+    const events = this.events
       .filter((e) => e.aggregateId === aggregateId && (fromVersion === undefined || e.version >= fromVersion))
       .sort((a, b) => a.version - b.version)
       .map((e) => this.deserializeEvent(e))
+
+    // Upcast events to current schema versions
+    return eventUpcasterRegistry.upcastAll(events)
   }
 
   async getByEventType(eventType: string, since?: Date): Promise<DomainEvent[]> {
-    return this.events
+    const events = this.events
       .filter((e) => e.eventType === eventType && (since === undefined || e.occurredAt >= since))
       .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime())
       .map((e) => this.deserializeEvent(e))
+
+    // Upcast events to current schema versions
+    return eventUpcasterRegistry.upcastAll(events)
   }
 
   async getAllSince(since: Date): Promise<DomainEvent[]> {
-    return this.events
+    const events = this.events
       .filter((e) => e.occurredAt >= since)
       .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime())
       .map((e) => this.deserializeEvent(e))
+
+    // Upcast events to current schema versions
+    return eventUpcasterRegistry.upcastAll(events)
   }
 
   /**
@@ -224,7 +234,9 @@ export class SupabaseEventStore implements IEventStore {
       throw new Error(`Failed to retrieve events: ${error.message}`)
     }
 
-    return (data as DomainEventRow[]).map((row) => this.fromRow(row))
+    const events = (data as DomainEventRow[]).map((row) => this.fromRow(row))
+    // Upcast events to current schema versions
+    return eventUpcasterRegistry.upcastAll(events)
   }
 
   async getByEventType(eventType: string, since?: Date): Promise<DomainEvent[]> {
@@ -245,7 +257,9 @@ export class SupabaseEventStore implements IEventStore {
       throw new Error(`Failed to retrieve events: ${error.message}`)
     }
 
-    return (data as DomainEventRow[]).map((row) => this.fromRow(row))
+    const events = (data as DomainEventRow[]).map((row) => this.fromRow(row))
+    // Upcast events to current schema versions
+    return eventUpcasterRegistry.upcastAll(events)
   }
 
   async getAllSince(since: Date): Promise<DomainEvent[]> {
@@ -260,7 +274,9 @@ export class SupabaseEventStore implements IEventStore {
       throw new Error(`Failed to retrieve events: ${error.message}`)
     }
 
-    return (data as DomainEventRow[]).map((row) => this.fromRow(row))
+    const events = (data as DomainEventRow[]).map((row) => this.fromRow(row))
+    // Upcast events to current schema versions
+    return eventUpcasterRegistry.upcastAll(events)
   }
 
   private toRow(event: DomainEvent, storedAt: string): Omit<DomainEventRow, 'id'> {

@@ -50,7 +50,7 @@ export interface EnrichmentResult {
  * For now, we'll try to search by session metadata if available
  */
 // Unused function - kept for future implementation
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 async function _extractIPEDSIdFromSession(
   _sessionId?: string,
   _reportTypeId?: string

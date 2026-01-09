@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { Money, Currency } from '../money'
+import { Money } from '../money'
 import { Result } from '@/domain/shared/types'
 import { ValidationError } from '@/domain/shared/errors'
 

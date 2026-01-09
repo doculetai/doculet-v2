@@ -11,9 +11,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { IdentityVerification } from '../identity-verification'
-import { IdentityVerificationId } from '../../value-objects/verification-id'
 import { IdentityVerificationType } from '../../value-objects/verification-type'
-import { IdentityVerificationStatus } from '../../value-objects/verification-status'
 import { NameMatchResult } from '../../value-objects/name-match-result'
 import { BVN } from '@/domain/shared/value-objects/bvn'
 import { NIN } from '@/domain/shared/value-objects/nin'

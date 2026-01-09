@@ -7,6 +7,9 @@
  * - Handles navigation on complete/skip
  */
 
+// Force dynamic rendering to avoid build-time Supabase errors
+export const dynamic = 'force-dynamic'
+
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import type { UserRole } from '@/interface/components/onboarding'

@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createConsoleLogger } from '@/infrastructure/logging'
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   const logger = createConsoleLogger({ operation: 'TestLogging' })
   
   // Test all log levels

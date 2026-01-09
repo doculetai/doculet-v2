@@ -38,6 +38,8 @@ export {
   GetVerificationByIdHandler,
   GetDocumentVerificationsQuery,
   GetDocumentVerificationsHandler,
+  GetUserVerificationsQuery,
+  GetUserVerificationsHandler,
   GetVerificationStatusQuery,
   GetVerificationStatusHandler,
   GetPendingReviewsQuery,
@@ -51,6 +53,7 @@ export {
   type StatisticsTimeRange,
   type FraudSignalFilters,
   type GetCombinedVerificationOptions,
+  type UserVerificationsResponse,
 } from './queries'
 
 // DTOs

@@ -11,9 +11,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { Document } from '../document'
-import { DocumentId } from '../../value-objects/document-id'
 import { DocumentType } from '../../value-objects/document-type'
-import { DocumentStatus } from '../../value-objects/document-status'
 import { FileHash } from '../../value-objects/file-hash'
 import { UserId } from '@/domain/shared/value-objects/user-id'
 import { Result } from '@/domain/shared/types'

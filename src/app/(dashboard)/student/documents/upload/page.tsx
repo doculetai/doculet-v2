@@ -12,7 +12,7 @@
 
 import { useState, useCallback, type DragEvent, type ChangeEvent } from 'react'
 import Link from 'next/link'
-import { Button, Input } from '@/interface/components/ui'
+import { Button } from '@/interface/components/ui'
 import { SmartDocumentInput } from '@/interface/components/forms/SmartDocumentInput'
 import type { DocumentType } from '@/interface/components/student'
 
@@ -88,7 +88,7 @@ export default function UploadWizardPage() {
   const [currentStep, setCurrentStep] = useState<WizardStep>('type')
   const [selectedType, setSelectedType] = useState<DocumentType | null>(null)
   const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(null)
-  const [isDragging, setIsDragging] = useState(false)
+  const [_isDragging, setIsDragging] = useState(false)
   const [documentTitle, setDocumentTitle] = useState('')
   const [documentIssuer, setDocumentIssuer] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -125,23 +125,23 @@ export default function UploadWizardPage() {
     setDocumentTitle(nameWithoutExt.replace(/[-_]/g, ' '))
   }, [])
 
-  const handleDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
+  const _handleDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setIsDragging(false)
     const file = e.dataTransfer.files[0]
     if (file) handleFileSelect(file)
   }, [handleFileSelect])
 
-  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+  const _handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setIsDragging(true)
   }, [])
 
-  const handleDragLeave = useCallback(() => {
+  const _handleDragLeave = useCallback(() => {
     setIsDragging(false)
   }, [])
 
-  const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+  const _handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) handleFileSelect(file)
   }, [handleFileSelect])
@@ -685,7 +685,7 @@ function DocumentIcon({ className }: { className?: string }) {
   )
 }
 
-function UploadCloudIcon({ className }: { className?: string }) {
+function _UploadCloudIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />

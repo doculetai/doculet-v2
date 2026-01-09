@@ -55,8 +55,8 @@ if (typeof globalThis !== 'undefined') {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(logData),
     }).catch(() => {});
-  } catch (e) {}
-  console.log('[DEBUG] aggregate-root.ts:38 - BaseDomainEvent class definition starting');
+  } catch (_e) {}
+  console.debug('[DEBUG] aggregate-root.ts:38 - BaseDomainEvent class definition starting');
 }
 // #endregion
 

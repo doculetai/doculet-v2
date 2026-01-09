@@ -30,7 +30,7 @@ type FilterStatus = 'all' | SponsorshipFilterStatus
 // Helper Functions
 // ============================================================================
 
-function formatCurrency(amount: number): string {
+function _formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-NG', {
     style: 'currency',
     currency: 'NGN',

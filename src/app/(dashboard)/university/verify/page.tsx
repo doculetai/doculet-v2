@@ -274,7 +274,7 @@ export default function VerifyPage() {
                 placeholder="Search by student name, document type, or program..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                leftIcon={<SearchIcon className="w-4 h-4" />}
+                startIcon={<SearchIcon className="w-4 h-4" />}
               />
             </div>
 

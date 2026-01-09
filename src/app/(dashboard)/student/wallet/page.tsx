@@ -11,7 +11,7 @@
  */
 
 import { useState, useMemo } from 'react'
-import { Button, Badge } from '@/interface/components/ui'
+import { Button } from '@/interface/components/ui'
 import { EmptyState } from '@/interface/components/student'
 import { formatDateTime } from '@/lib/utils'
 import {

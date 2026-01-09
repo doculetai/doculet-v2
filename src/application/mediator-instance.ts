@@ -16,8 +16,9 @@
 import 'server-only'
 
 import { SimpleMediator } from './shared/cqrs/mediator'
-import { registerDocumentHandlers, DocumentHandlerDependencies } from './document/register-handlers'
-import { createConfiguredMediator, type MediatorDependencies } from './mediator-factory'
+// registerDocumentHandlers and DocumentHandlerDependencies - registration handled by mediator-factory
+// import { registerDocumentHandlers, DocumentHandlerDependencies } from './document/register-handlers'
+import { createConfiguredMediator, type HandlerDependencies } from './mediator-factory'
 
 // Supabase Repositories
 import { DocumentSupabaseRepository } from '@/infrastructure/persistence/supabase/document-repository'
@@ -73,7 +74,7 @@ export async function getMediator(): Promise<SimpleMediator> {
   const supabase = await createClient()
 
   // Create repositories with the client and event dispatcher
-  const dependencies: MediatorDependencies = {
+  const dependencies: HandlerDependencies = {
     documentRepository: new DocumentSupabaseRepository(supabase, repositoryEventDispatcher),
     verificationRepository: new VerificationSupabaseRepository(supabase, repositoryEventDispatcher),
     userRepository: new UserSupabaseRepository(supabase, repositoryEventDispatcher),
@@ -81,7 +82,7 @@ export async function getMediator(): Promise<SimpleMediator> {
     sponsorshipRepository: new SponsorshipSupabaseRepository(supabase, repositoryEventDispatcher),
     invitationRepository: new InvitationSupabaseRepository(supabase, repositoryEventDispatcher),
     attestationRepository: new AttestationSupabaseRepository(supabase, repositoryEventDispatcher),
-    disbursementRepository: new DisbursementSupabaseRepository(supabase),
+    disbursementRepository: new DisbursementSupabaseRepository(supabase, repositoryEventDispatcher),
     // University context
     applicationRepository: new ApplicationSupabaseRepository(supabase, repositoryEventDispatcher),
     programRepository: new ProgramSupabaseRepository(supabase, repositoryEventDispatcher),
@@ -132,7 +133,7 @@ export async function getAdminMediator(): Promise<SimpleMediator> {
   // For now, use the same client - will be enhanced when needed
   const supabase = await createClient()
 
-  const dependencies: MediatorDependencies = {
+  const dependencies: HandlerDependencies = {
     documentRepository: new DocumentSupabaseRepository(supabase, repositoryEventDispatcher),
     verificationRepository: new VerificationSupabaseRepository(supabase, repositoryEventDispatcher),
     userRepository: new UserSupabaseRepository(supabase, repositoryEventDispatcher),
@@ -140,7 +141,7 @@ export async function getAdminMediator(): Promise<SimpleMediator> {
     sponsorshipRepository: new SponsorshipSupabaseRepository(supabase, repositoryEventDispatcher),
     invitationRepository: new InvitationSupabaseRepository(supabase, repositoryEventDispatcher),
     attestationRepository: new AttestationSupabaseRepository(supabase, repositoryEventDispatcher),
-    disbursementRepository: new DisbursementSupabaseRepository(supabase),
+    disbursementRepository: new DisbursementSupabaseRepository(supabase, repositoryEventDispatcher),
     // University context
     applicationRepository: new ApplicationSupabaseRepository(supabase, repositoryEventDispatcher),
     programRepository: new ProgramSupabaseRepository(supabase, repositoryEventDispatcher),

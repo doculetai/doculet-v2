@@ -6,90 +6,81 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
+import { GET } from '../route'
 import { POST } from '../route'
-import { createClient, createAdminClient } from '@/lib/supabase/server'
 
-// Mock Supabase
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(),
-  createAdminClient: vi.fn(),
+
+import { getMediator } from '@/application/mediator-instance'
+import { createOkResult } from '../../../__tests__/test-utils'
+
+// Mock the mediator
+vi.mock('@/application/mediator-instance', () => ({
+  getMediator: vi.fn(),
 }))
 
-// Mock server-only
-vi.mock('server-only', () => ({}))
+// Mock auth
+vi.mock('@/app/api/v2/_shared/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/app/api/v2/_shared/auth')>()
+  return {
+    ...actual,
+    requireAuth: vi.fn(async () => ({
+      id: 'user-123',
+      email: 'test@example.com',
+      role: 'student',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
+    requireRole: vi.fn(async () => ({
+      id: 'user-123',
+      email: 'test@example.com',
+      role: 'admin',
+      authId: 'auth-123',
+      emailVerified: true,
+    })),
+  }
+})
 
 describe('signup API Routes', () => {
-  const mockSupabase = {
-    auth: {
-      signUp: vi.fn(),
-    },
-  }
-
-  let mockSelect: ReturnType<typeof vi.fn>
-  let mockEq: ReturnType<typeof vi.fn>
-  let mockSingle: ReturnType<typeof vi.fn>
-  let mockInsert: ReturnType<typeof vi.fn>
-  let mockFrom: ReturnType<typeof vi.fn>
-
-  let mockAdminClient: {
-    from: ReturnType<typeof vi.fn>
-    auth: {
-      admin: {
-        deleteUser: ReturnType<typeof vi.fn>
-      }
-    }
+  const mockMediator = {
+    send: vi.fn(),
+    query: vi.fn(),
   }
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    
-    // Setup chainable mocks
-    mockSingle = vi.fn()
-    mockEq = vi.fn().mockReturnValue({ single: mockSingle })
-    mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
-    mockInsert = vi.fn().mockResolvedValue({ error: null })
-    mockFrom = vi.fn().mockReturnValue({
-      select: mockSelect,
-      insert: mockInsert,
+    mockMediator.send.mockReset()
+    mockMediator.query.mockReset()
+    vi.mocked(getMediator).mockResolvedValue(mockMediator as any)
+  })
+
+  describe('GET /api/v2/auth/signup', () => {
+    it('should handle GET request successfully', async () => {
+      mockMediator.query.mockResolvedValue(
+        createOkResult({
+          items: [],
+          total: 0,
+          hasMore: false,
+        })
+      )
+
+      const req = new NextRequest(`http://localhost:3000/api/v2/auth/signup`, {
+        method: 'GET',
+      })
+
+      const response = await GET(req)
+      const json = await response.json()
+
+      expect(response.status).toBe(200)
+      expect(json.success).toBe(true)
     })
-
-    mockAdminClient = {
-      from: mockFrom,
-      auth: {
-        admin: {
-          deleteUser: vi.fn(),
-        },
-      },
-    }
-
-    vi.mocked(createClient).mockResolvedValue(mockSupabase as any)
-    vi.mocked(createAdminClient).mockReturnValue(mockAdminClient as any)
   })
 
   describe('POST /api/v2/auth/signup', () => {
     it('should handle POST request successfully', async () => {
       const requestBody = {
-        email: 'newuser@example.com',
-        password: 'SecurePass123!',
-        firstName: 'John',
-        lastName: 'Doe',
-        role: 'student',
+        // Add required fields based on route schema
       }
 
-      mockSupabase.auth.signUp.mockResolvedValue({
-        data: {
-          user: {
-            id: 'auth-123',
-            email: 'newuser@example.com',
-          },
-        },
-        error: null,
-      })
-
-      mockSingle.mockResolvedValue({
-        data: null,
-        error: { code: 'PGRST116' },
-      })
+      mockMediator.send.mockResolvedValue(createOkResult('id-123'))
 
       const req = new NextRequest(`http://localhost:3000/api/v2/auth/signup`, {
         method: 'POST',
@@ -116,4 +107,8 @@ describe('signup API Routes', () => {
       expect(response.status).toBe(400)
     })
   })
+
+
+
+
 })

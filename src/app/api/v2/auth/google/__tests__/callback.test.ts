@@ -20,6 +20,8 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key'
 
 // Import after mocks
 import { GET } from '../callback/route'
+// createOkResult reserved for future tests
+import type { createOkResult as _createOkResult } from '../../test-utils'
 
 describe('GET /api/v2/auth/google/callback', () => {
   let mockSupabase: {
@@ -33,12 +35,16 @@ describe('GET /api/v2/auth/google/callback', () => {
     }
   }
 
+  let mockMaybeSingle: ReturnType<typeof vi.fn>
+  let mockSingle: ReturnType<typeof vi.fn>
+
   beforeEach(() => {
     vi.clearAllMocks()
 
     // Setup chainable mocks
-    const mockSingle = vi.fn()
-    const mockEq = vi.fn().mockReturnValue({ single: mockSingle })
+    mockMaybeSingle = vi.fn()
+    mockSingle = vi.fn()
+    const mockEq = vi.fn().mockReturnValue({ single: mockSingle, maybeSingle: mockMaybeSingle })
     const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
 
     mockSupabase = {
@@ -47,6 +53,8 @@ describe('GET /api/v2/auth/google/callback', () => {
       },
       from: vi.fn().mockReturnValue({
         select: mockSelect,
+        insert: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ single: mockSingle }) }),
+        update: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ single: mockSingle }) }),
       }),
       cookies: {
         getAll: vi.fn().mockReturnValue([]),
@@ -79,7 +87,7 @@ describe('GET /api/v2/auth/google/callback', () => {
     })
 
     // Mock profile lookup
-    mockSupabase.from().select().eq().single.mockResolvedValue({
+    mockMaybeSingle.mockResolvedValue({
       data: {
         id: 'profile-123',
         role: 'student',
@@ -116,7 +124,7 @@ describe('GET /api/v2/auth/google/callback', () => {
       error: null,
     })
 
-    mockSupabase.from().select().eq().single.mockResolvedValue({
+    mockMaybeSingle.mockResolvedValue({
       data: {
         id: 'profile-123',
         role: 'sponsor',
@@ -199,8 +207,17 @@ describe('GET /api/v2/auth/google/callback', () => {
     })
 
     // Mock profile lookup with no role (so it uses redirect_to)
-    mockSupabase.from().select().eq().single.mockResolvedValue({
+    mockMaybeSingle.mockResolvedValue({
       data: null,
+      error: null,
+    })
+
+    // Mock successful profile creation via insert
+    mockSingle.mockResolvedValue({
+      data: {
+        id: 'profile-new-456',
+        role: 'student',
+      },
       error: null,
     })
 
@@ -230,12 +247,21 @@ describe('GET /api/v2/auth/google/callback', () => {
     })
 
     // Profile doesn't exist (new user) - no role means fallback to redirectTo
-    mockSupabase.from().select().eq().single.mockResolvedValue({
+    mockMaybeSingle.mockResolvedValue({
       data: null,
       error: {
         message: 'Not found',
         code: 'PGRST116',
       },
+    })
+
+    // Mock successful profile creation via insert
+    mockSingle.mockResolvedValue({
+      data: {
+        id: 'profile-new-123',
+        role: 'student',
+      },
+      error: null,
     })
 
     const req = new NextRequest('http://localhost:3000/api/v2/auth/google/callback?code=code', {

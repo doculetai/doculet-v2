@@ -7,7 +7,7 @@
  */
 
 import { useParams, useRouter } from 'next/navigation'
-import { Button, Card, CardHeader, CardContent, Badge, LoadingState, ErrorState } from '@/interface/components/ui'
+import { Button, Card, CardHeader, CardContent, Badge } from '@/interface/components/ui'
 import { EmptyState } from '@/interface/components/student'
 import {
   ArrowLeft,

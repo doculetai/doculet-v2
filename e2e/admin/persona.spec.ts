@@ -493,8 +493,8 @@ test.describe('Admin Persona', () => {
 
       // Check for analytics page
       const heading = page.getByRole('heading', { name: /analytics/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
-      
+      const _isVisible = await heading.first().isVisible().catch(() => false);
+
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
     });
@@ -505,8 +505,8 @@ test.describe('Admin Persona', () => {
 
       // Check for audit logs page
       const heading = page.getByRole('heading', { name: /audit|logs/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
-      
+      const _isVisible = await heading.first().isVisible().catch(() => false);
+
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
     });
@@ -517,8 +517,8 @@ test.describe('Admin Persona', () => {
 
       // Check for documents page
       const heading = page.getByRole('heading', { name: /documents/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
-      
+      const _isVisible = await heading.first().isVisible().catch(() => false);
+
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
     });
@@ -529,8 +529,8 @@ test.describe('Admin Persona', () => {
 
       // Check for verifications page
       const heading = page.getByRole('heading', { name: /verifications/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
-      
+      const _isVisible = await heading.first().isVisible().catch(() => false);
+
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
     });
@@ -541,8 +541,8 @@ test.describe('Admin Persona', () => {
 
       // Check for transactions page
       const heading = page.getByRole('heading', { name: /transactions/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
-      
+      const _isVisible = await heading.first().isVisible().catch(() => false);
+
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
     });
@@ -553,8 +553,8 @@ test.describe('Admin Persona', () => {
 
       // Check for settings page
       const heading = page.getByRole('heading', { name: /settings/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
-      
+      const _isVisible = await heading.first().isVisible().catch(() => false);
+
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
     });
@@ -565,7 +565,7 @@ test.describe('Admin Persona', () => {
 
       // Check for security page
       const heading = page.getByRole('heading', { name: /security/i });
-      const isVisible = await heading.first().isVisible().catch(() => false);
+      const _isVisible = await heading.first().isVisible().catch(() => false);
       
       // Page should load
       await expect(page).not.toHaveTitle(/error|500|crash/i);
@@ -578,7 +578,7 @@ test.describe('Admin Persona', () => {
       
       // Check for loading indicators
       const loadingIndicator = page.locator('[class*="loading"], [class*="skeleton"], [aria-busy="true"]').first();
-      const wasLoading = await loadingIndicator.isVisible().catch(() => false);
+      const _wasLoading = await loadingIndicator.isVisible().catch(() => false);
       
       // Wait for content to load
       await page.waitForLoadState('networkidle');

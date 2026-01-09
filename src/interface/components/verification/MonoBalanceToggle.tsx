@@ -7,7 +7,7 @@
  * in combined verification. Shows total balance when included.
  */
 
-import { useState } from 'react'
+// useState removed - not currently used
 // Label component - using native label for now
 import { Banknote, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -30,7 +30,7 @@ export interface MonoBalanceToggleProps {
 // ============================================================================
 
 export function MonoBalanceToggle({
-  studentId,
+  studentId: _studentId,
   currentIncluded,
   onToggle,
   totalMonoBalance = 0,

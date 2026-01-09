@@ -9,12 +9,11 @@
  * - Expiration logic works correctly
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { Credit } from '../credit'
 import { UserId } from '@/domain/shared/value-objects/user-id'
 import { CreditAmount } from '../../value-objects/credit-amount'
 import { CreditSourceVO } from '../../value-objects/credit-source'
-import { CreditStatusVO } from '../../value-objects/credit-status'
 import {
   CreditPurchasedEvent,
   CreditActivatedEvent,

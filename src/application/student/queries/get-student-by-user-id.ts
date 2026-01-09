@@ -9,7 +9,6 @@ import { BaseQuery, type IQueryHandler } from '@/application/shared/cqrs'
 import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
 import { Result } from '@/domain/shared/types'
 import type { IStudentRepository } from '@/domain/student/repositories'
-import { UserId as SharedUserId } from '@/domain/shared/value-objects'
 import { UserId } from '@/domain/shared/value-objects/user-id'
 import type { StudentDTO } from '../dto'
 import { toStudentDTO } from './mappers'
@@ -69,7 +68,7 @@ export class GetStudentByUserIdHandler implements IQueryHandler<GetStudentByUser
     const userId = userIdResult.value
 
     // 2. Create shared UserId for student repository (different value object)
-    const sharedUserId = SharedUserId.fromString(query.userId)
+    const sharedUserId = UserId.fromString(query.userId)
 
     // 3. Find the student by user ID
     const studentResult = await this.deps.studentRepository.findByUserId(sharedUserId)

@@ -51,13 +51,11 @@ export function LoginForm({
 
   const onSubmit: SubmitHandler<LoginFormData> = async (data) => {
     // #region agent log
-    fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:52',message:'onSubmit called',data:{email:data.email.trim(),hasPassword:!!data.password,rememberMe:data.rememberMe},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
     // #endregion
     setFormError(null)
 
     try {
       // #region agent log
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:57',message:'API call starting',data:{email:data.email.trim()},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
       // #endregion
       // Call the login API
       const response = await fetch('/api/v2/auth/login', {
@@ -71,13 +69,11 @@ export function LoginForm({
       })
 
       // #region agent log
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:67',message:'API response received',data:{status:response.status,statusText:response.statusText,ok:response.ok},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
       // #endregion
 
       const apiResponse = await response.json()
 
       // #region agent log
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:69',message:'API response parsed',data:{success:apiResponse.success,hasError:!!apiResponse.error,errorCode:apiResponse.errorCode,hasData:!!apiResponse.data,userRole:apiResponse.data?.user?.role},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
       // #endregion
 
       if (!response.ok) {
@@ -85,11 +81,9 @@ export function LoginForm({
           ? getAuthErrorMessage(apiResponse.errorCode)
           : apiResponse.error || 'An unexpected error occurred. Please try again.'
         // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:83',message:'Login failed - BEFORE setFormError',data:{errorMessage,errorCode:apiResponse.errorCode,status:response.status,rawError:apiResponse.error,errorMessageLength:errorMessage.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
         // #endregion
         setFormError(errorMessage)
         // #region agent log
-        fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:90',message:'Login failed - AFTER setFormError',data:{errorMessage,errorCode:apiResponse.errorCode},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
         // #endregion
         return
       }
@@ -104,7 +98,6 @@ export function LoginForm({
       }
 
       // #region agent log
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:84',message:'Result prepared',data:{hasOnSuccess:!!onSuccess,userRole:result.data?.user?.role||result.user?.role,hasRequiresMfa:!!result.requiresMfa},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
       // #endregion
 
       // Handle MFA requirement (if TOTP is required)
@@ -115,12 +108,10 @@ export function LoginForm({
 
       // Success - pass the result with user data
       // #region agent log
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:93',message:'Calling onSuccess',data:{hasOnSuccess:!!onSuccess},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
       // #endregion
       onSuccess?.(result)
-    } catch (error) {
+    } catch (_error) {
       // #region agent log
-      fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:95',message:'onSubmit error',data:{errorMessage:error instanceof Error?error.message:String(error)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});
       // #endregion
       setFormError('An unexpected error occurred. Please try again.')
     }
@@ -149,7 +140,6 @@ export function LoginForm({
           >
             {/* #region agent log */}
             {(() => {
-              fetch('http://127.0.0.1:7245/ingest/74542ca4-c8b1-45f7-8638-1a22eab72e1d',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'LoginForm.tsx:146',message:'Error div rendered',data:{formError,formErrorLength:formError?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
               return null;
             })()}
             {/* #endregion */}

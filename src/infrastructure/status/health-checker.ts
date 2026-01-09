@@ -423,7 +423,8 @@ export async function runAllHealthChecks(): Promise<AllHealthCheckResults> {
       })
     }
 
-    console.info('[HealthChecker] Updated service health in database', {
+    // Log success with allowed console.warn
+    console.warn('[HealthChecker] Updated service health in database', {
       overall: overallStatus,
       results: results.map((r) => ({ service: r.service, status: r.status })),
     })

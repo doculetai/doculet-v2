@@ -342,7 +342,7 @@ export class CombinedVerification extends AggregateRoot<CombinedVerificationId> 
         aggregateType: 'CombinedVerification',
         version: this.version,
         studentId: this._studentId.value,
-        universityIpedsId: this._universityIpedsId!,
+        universityIpedsId: this._universityIpedsId ?? '',
         requiredCOACents: data.requiredCOACents,
         verifiedCents: data.verifiedCents,
         sufficiency: data.sufficiency,
@@ -378,7 +378,8 @@ export class CombinedVerification extends AggregateRoot<CombinedVerificationId> 
       )
     }
 
-    const previousStatus = this._status
+    // Store status before transition for event tracking
+    const _previousStatus = this._status
     this._certificateId = certificateId
     this._certificateUrl = certificateUrl
     this._certificateGeneratedAt = new Date()

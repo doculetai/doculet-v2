@@ -12,6 +12,7 @@ export {
 } from './complete-onboarding-step'
 export { ActivateUserCommand, ActivateUserHandler } from './activate-user'
 export { DeactivateUserCommand, DeactivateUserHandler } from './deactivate-user'
+export { SuspendUserCommand, SuspendUserHandler } from './suspend-user'
 export { ChangeRoleCommand, ChangeRoleHandler } from './change-role'
 export { DeleteUserCommand, DeleteUserHandler } from './delete-user'
 export {

@@ -51,7 +51,7 @@ test.describe('Student Document Verification Journey', () => {
     if (await fileInput.count() > 0) {
       // Create a dummy file for testing
       const fileContent = 'dummy pdf content';
-      const file = new Blob([fileContent], { type: 'application/pdf' });
+      const _file = new Blob([fileContent], { type: 'application/pdf' });
       
       // Note: Playwright file upload would require actual file
       // This is a placeholder for the flow

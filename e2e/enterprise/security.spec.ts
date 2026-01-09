@@ -10,7 +10,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Authentication Security', () => {
   test('should require authentication for protected routes', async ({ page }) => {
     // Try to access protected route without auth
-    const response = await page.goto('/dashboard', { waitUntil: 'networkidle' });
+    const _response = await page.goto('/dashboard', { waitUntil: 'networkidle' });
     
     // Should redirect to login or show unauthorized
     const currentUrl = page.url();
@@ -58,7 +58,7 @@ test.describe('Authentication Security', () => {
       await page.waitForTimeout(500);
       
       // Check if script was executed (should not be)
-      const alerts = await page.evaluate(() => {
+      const _alerts = await page.evaluate(() => {
         return window.alert.toString();
       });
       
@@ -136,12 +136,12 @@ test.describe('Authorization and Access Control', () => {
 
   test('should validate user permissions', async ({ page }) => {
     // Access a route that requires specific permissions
-    const response = await page.goto('/admin', { waitUntil: 'networkidle' });
+    const _response = await page.goto('/admin', { waitUntil: 'networkidle' });
     
     // Should redirect or show unauthorized
     const currentUrl = page.url();
     const isAdminPage = currentUrl.includes('/admin');
-    const isUnauthorized = currentUrl.includes('/unauthorized') || currentUrl.includes('/login');
+    const _isUnauthorized = currentUrl.includes('/unauthorized') || currentUrl.includes('/login');
     
     // Should not access admin without proper permissions
     expect(isAdminPage).toBe(false);
@@ -211,7 +211,7 @@ test.describe('Data Protection', () => {
 });
 
 test.describe('Session Management', () => {
-  test('should timeout inactive sessions', async ({ page, context }) => {
+  test('should timeout inactive sessions', async ({ page, context: _context }) => {
     // This would require authenticated session
     // Simulate inactivity
     
@@ -306,10 +306,10 @@ test.describe('Compliance and Privacy', () => {
 test.describe('API Security', () => {
   test('should rate limit API requests', async ({ page }) => {
     // Make multiple rapid requests
-    const requests: Promise<Response>[] = [];
-    
+    const requests: Promise<Response | null>[] = [];
+
     for (let i = 0; i < 20; i++) {
-      requests.push(page.request.get('/api/v2/status').catch(() => null as any));
+      requests.push(page.request.get('/api/v2/status').catch(() => null));
     }
     
     const responses = await Promise.all(requests);

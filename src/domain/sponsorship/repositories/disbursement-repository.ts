@@ -7,6 +7,9 @@
 
 import { Result } from '@/domain/shared/types'
 import { NotFoundError, DatabaseError } from '@/domain/shared/errors'
+import { Disbursement } from '../aggregates/disbursement'
+import { DisbursementId } from '../value-objects/disbursement-id'
+import type { DisbursementPurposeType, DisbursementRecipientType } from '../types/disbursement-types'
 
 /**
  * Disbursement Status Type
@@ -21,20 +24,9 @@ export type DisbursementStatusType =
   | 'refunded'
 
 /**
- * Disbursement Purpose Type
+ * Re-export types from types file for backward compatibility
  */
-export type DisbursementPurposeType =
-  | 'tuition'
-  | 'accommodation'
-  | 'living_expenses'
-  | 'books'
-  | 'travel'
-  | 'other'
-
-/**
- * Disbursement Recipient Type
- */
-export type DisbursementRecipientType = 'student' | 'university' | 'vendor'
+export type { DisbursementPurposeType, DisbursementRecipientType } from '../types/disbursement-types'
 
 /**
  * Disbursement filter options
@@ -127,12 +119,22 @@ export class DisbursementPersistenceError extends DatabaseError {
  */
 export interface IDisbursementRepository {
   /**
-   * Find disbursement by ID
+   * Find disbursement aggregate by ID
    */
-  findById(id: string): Promise<Result<DisbursementData | null, DisbursementPersistenceError>>
+  findById(id: DisbursementId): Promise<Result<Disbursement, DisbursementNotFoundError>>
 
   /**
-   * Find disbursements by sponsor ID
+   * Save a new disbursement aggregate
+   */
+  save(disbursement: Disbursement): Promise<Result<void, DisbursementPersistenceError>>
+
+  /**
+   * Update an existing disbursement aggregate
+   */
+  update(disbursement: Disbursement): Promise<Result<void, DisbursementPersistenceError>>
+
+  /**
+   * Find disbursements by sponsor ID (returns DTOs for read operations)
    */
   findBySponsorId(
     sponsorId: string,
@@ -145,7 +147,7 @@ export interface IDisbursementRepository {
   ): Promise<Result<PaginatedDisbursements, DisbursementPersistenceError>>
 
   /**
-   * Find disbursements by recipient ID
+   * Find disbursements by recipient ID (returns DTOs for read operations)
    */
   findByRecipientId(
     recipientId: string,
@@ -158,7 +160,7 @@ export interface IDisbursementRepository {
   ): Promise<Result<PaginatedDisbursements, DisbursementPersistenceError>>
 
   /**
-   * Find disbursements by sponsorship ID
+   * Find disbursements by sponsorship ID (returns DTOs for read operations)
    */
   findBySponsorshipId(
     sponsorshipId: string,

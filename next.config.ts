@@ -39,30 +39,6 @@ const nextConfig: NextConfig = {
       'lucide-react',
     ],
   },
-  // Webpack configuration to prevent class inheritance issues
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      // Preserve class names and prevent transformation issues
-      config.optimization = {
-        ...config.optimization,
-        minimize: false, // Disable minification for server bundles
-      }
-      // Mark domain entities as side-effect modules to prevent tree-shaking
-      config.module = {
-        ...config.module,
-        rules: [
-          ...(config.module?.rules || []),
-          {
-            test: /domain\/shared\/entities\/aggregate-root\.ts$/,
-            sideEffects: true,
-          },
-        ],
-      }
-    }
-    return config
-  },
-  // Disable cacheComponents to allow dynamic rendering on pages that need it
-  cacheComponents: false,
 };
 
 export default nextConfig;

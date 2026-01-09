@@ -7,3 +7,4 @@
 export * from './sponsorship-events'
 export * from './invitation-events'
 export * from './attestation-events'
+export * from './disbursement-events'

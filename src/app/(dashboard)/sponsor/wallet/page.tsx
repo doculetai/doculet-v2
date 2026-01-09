@@ -14,7 +14,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Button, Badge, Modal, ModalFooter, Input } from '@/interface/components/ui'
-import { useWallet, useTransactions } from '@/interface/api/hooks'
+import { useToast } from '@/interface/components/ui/Toast'
+import { useWallet, useTransactions, useFundWallet, useCreateDisbursement, useSponsoredStudents } from '@/interface/api/hooks'
 
 // ============================================================================
 // Types
@@ -107,9 +108,17 @@ export default function SponsorWalletPage() {
   const [allocateAmount, setAllocateAmount] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
 
+  // Toast notifications
+  const toast = useToast()
+
   // Fetch wallet and transactions from API
   const { data: walletData } = useWallet()
   const { data: transactionsData } = useTransactions()
+  const { data: sponsoredStudentsData } = useSponsoredStudents()
+
+  // Mutations
+  const fundWalletMutation = useFundWallet()
+  const createDisbursementMutation = useCreateDisbursement()
 
   // Calculate totals from API data
   const totalBalance = walletData?.balance?.total?.naira ?? 0
@@ -138,38 +147,75 @@ export default function SponsorWalletPage() {
     (t: Transaction) => transactionFilter === 'all' || t.type === transactionFilter
   )
 
-  // Student allocations (would come from sponsorships API)
-  const studentAllocations: StudentAllocation[] = []
+  // Student allocations from sponsorships API
+  // Note: SponsoredStudentDTO has limited fields; credit allocation data would need additional API endpoint
+  const studentAllocations: StudentAllocation[] = (sponsoredStudentsData?.items ?? []).map((student) => ({
+    id: student.id,
+    studentName: student.name || student.email,
+    email: student.email,
+    allocated: (student.commitment?.amountCents ?? 0) / 100, // Use commitment as proxy for allocation
+    used: 0, // Would need separate API call to get usage
+    lastActivity: student.sponsorshipCreatedAt ? new Date(student.sponsorshipCreatedAt) : undefined,
+  }))
 
   // Handlers
   const handleTopUp = async () => {
-    if (!topUpAmount || isNaN(Number(topUpAmount))) return
+    const amount = Number(topUpAmount)
+    if (!topUpAmount || isNaN(amount) || amount <= 0) return
     setIsProcessing(true)
 
-    // Simulate payment redirect
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    try {
+      const result = await fundWalletMutation.mutateAsync({
+        amount: amount * 100, // Convert to kobo
+        paymentMethod: 'card',
+        callbackUrl: window.location.href,
+      })
 
-    // In real implementation, redirect to payment gateway
-    alert(`Redirecting to payment gateway for ${formatCurrency(Number(topUpAmount))}...`)
-
-    setIsProcessing(false)
-    setIsTopUpModalOpen(false)
-    setTopUpAmount('')
+      // Redirect to payment gateway
+      if (result.authorizationUrl) {
+        toast.info('Redirecting to payment gateway...')
+        window.location.href = result.authorizationUrl
+      } else {
+        toast.error('Payment initialization failed', 'No payment URL received')
+      }
+    } catch (error) {
+      toast.error('Top up failed', error instanceof Error ? error.message : 'An error occurred')
+    } finally {
+      setIsProcessing(false)
+      setIsTopUpModalOpen(false)
+      setTopUpAmount('')
+    }
   }
 
   const handleAllocate = async () => {
     if (!selectedStudent || !allocateAmount) return
+    const amount = Number(allocateAmount)
+    if (isNaN(amount) || amount <= 0) return
+    if (amount > unallocated) {
+      toast.error('Insufficient balance', 'The allocation amount exceeds your available balance')
+      return
+    }
+
     setIsProcessing(true)
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    try {
+      await createDisbursementMutation.mutateAsync({
+        recipientId: selectedStudent,
+        amountKobo: amount * 100, // Convert to kobo
+        purpose: 'other',
+        recipientType: 'student',
+        purposeDescription: 'Credit allocation',
+      })
 
-    alert(`Allocated ${formatCurrency(Number(allocateAmount))} to ${selectedStudent}`)
-
-    setIsProcessing(false)
-    setIsAllocateModalOpen(false)
-    setSelectedStudent('')
-    setAllocateAmount('')
+      toast.success('Credits allocated', `${formatCurrency(amount)} has been allocated successfully`)
+      setIsAllocateModalOpen(false)
+      setSelectedStudent('')
+      setAllocateAmount('')
+    } catch (error) {
+      toast.error('Allocation failed', error instanceof Error ? error.message : 'An error occurred')
+    } finally {
+      setIsProcessing(false)
+    }
   }
 
   return (
@@ -417,7 +463,7 @@ export default function SponsorWalletPage() {
             >
               <option value="">Choose a student...</option>
               {studentAllocations.map((a: StudentAllocation) => (
-                <option key={a.id} value={a.studentName}>
+                <option key={a.id} value={a.id}>
                   {a.studentName} ({a.email})
                 </option>
               ))}

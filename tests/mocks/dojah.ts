@@ -6,7 +6,6 @@
  */
 
 import { vi } from 'vitest'
-import { generateTestId } from '@/test'
 
 export interface DojahBVNResponse {
   entity: {

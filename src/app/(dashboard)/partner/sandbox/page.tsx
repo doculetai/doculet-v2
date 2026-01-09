@@ -213,7 +213,7 @@ export default function PartnerSandboxPage() {
     defaultEndpoint?.examplePayload ? JSON.stringify(defaultEndpoint.examplePayload, null, 2) : ''
   )
   const [pathParams, setPathParams] = useState<Record<string, string>>({})
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   const [customHeaders, _setCustomHeaders] = useState<Record<string, string>>({})
   const [showHeaders, setShowHeaders] = useState(false)
   const [showResponseHeaders, setShowResponseHeaders] = useState(false)

@@ -9,7 +9,7 @@
  * For local development, use the local Supabase setup.
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import { Result } from '@/domain/shared/types'
 import { Document } from '@/domain/document/aggregates/document'
 import { DocumentId } from '@/domain/document/value-objects/document-id'

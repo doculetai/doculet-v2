@@ -9,7 +9,7 @@
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import { ArrowLeft, CheckCircle2, XCircle, Clock, AlertCircle } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, XCircle, AlertCircle } from 'lucide-react'
 import { Button } from '@/interface/components/ui'
 
 interface TestRun {

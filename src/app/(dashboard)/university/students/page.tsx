@@ -218,7 +218,7 @@ export default function StudentsPage() {
                 placeholder="Search by name, matric number, program, or email..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                leftIcon={<SearchIcon className="w-4 h-4" />}
+                startIcon={<SearchIcon className="w-4 h-4" />}
               />
             </div>
 

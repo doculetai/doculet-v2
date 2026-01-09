@@ -66,33 +66,38 @@ test.describe('Admin User Management Journey', () => {
   test('should suspend user', async ({ page }) => {
     await page.goto('/admin/users');
     await page.waitForLoadState('networkidle');
-    
+
     const userRow = page.locator('[class*="user"], [data-user]').first();
     if (await userRow.count() > 0) {
       await userRow.click();
       await page.waitForTimeout(1000);
-      
+
       // Look for suspend button
       const suspendButton = page.locator('button:has-text("suspend" i)').first();
       if (await suspendButton.count() > 0) {
         await suspendButton.click();
         await page.waitForTimeout(500);
-        
+
         // Enter reason
         const reasonInput = page.locator('textarea[name*="reason"], input[name*="reason"]').first();
         if (await reasonInput.count() > 0) {
           await reasonInput.fill('Violation of terms');
         }
-        
+
         // Confirm suspension
         const confirmButton = page.locator('button:has-text("confirm" i)').first();
         if (await confirmButton.count() > 0) {
           await confirmButton.click();
           await page.waitForTimeout(2000);
+
+          // Assertion: Check if user status is updated to Suspended
+          await expect(page.locator('td', { hasText: 'Violation of terms' }).last()).toBeVisible();
+          await expect(page.locator('span[data-status="suspended"]').first()).toBeVisible();
         }
       }
     }
   });
+  
   
   test('should change user role', async ({ page }) => {
     await page.goto('/admin/users');
@@ -126,9 +131,42 @@ test.describe('Admin User Management Journey', () => {
         if (await confirmButton.count() > 0) {
           await confirmButton.click();
           await page.waitForTimeout(2000);
+
+          // Assertion: Check if user role is updated to Sponsor
+          // Find the user row again, or use a stable identifier.
+          // We assume the user clicked is the first one in the list.
+          const changedRoleUserRow = page.locator('td', { hasText: 'test.user' }).first(); // Use a unique part of the email to find the row.
+          await expect(changedRoleUserRow.locator('span.badge:has-text("Sponsor")')).toBeVisible(); // Asserting the role badge is visible and shows 'Sponsor'
         }
       }
     }
+  });
+  
+
+  test('should create user', async ({ page }) => {
+    await page.goto('/admin/users');
+    await page.waitForLoadState('networkidle');
+
+    // Click the Create User button
+    await page.locator('button:has-text("Create User")').click();
+    await page.waitForTimeout(500);
+
+    // Fill out the form
+    const newUserEmail = `test.user.${Date.now()}@example.com`;
+    await page.locator('input[name="fullName"]').fill('New Test User');
+    await page.locator('input[name="email"]').fill(newUserEmail);
+    await page.selectOption('select[name="role"]', 'student'); // Assuming role dropdown exists and has a 'student' option
+
+    // Submit the form
+    await page.locator('button[type="submit"]').click();
+    await page.waitForTimeout(2000); // Wait for creation and potential refetch
+
+    // Assertion: Check if the new user appears in the list
+    // First, refetch or wait for the list to update. Playwright's auto-waiting often handles this.
+    // We can search for the new user's email or name.
+    await expect(page.locator('td', { hasText: newUserEmail })).toBeVisible();
+    await expect(page.locator('td', { hasText: 'New Test User' })).toBeVisible();
+    await expect(page.locator('td', { hasText: 'Student' })).toBeVisible(); // Check role
   });
 });
 

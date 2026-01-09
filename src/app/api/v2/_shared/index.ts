@@ -136,3 +136,34 @@ export {
   requestDataExportSchema,
   requestAccountDeletionSchema,
 } from './validation'
+
+// Authorization
+export {
+  // Core functions
+  authorize,
+  requireAuthorization,
+  buildAuthContext,
+  getPolicy,
+  authorizationErrorResponse,
+  // Resource-specific functions
+  authorizeDocument,
+  authorizeSponsorship,
+  authorizeApplication,
+  authorizeDisbursement,
+  authorizeWallet,
+  // Convenience assertions
+  assertCanReadDocument,
+  assertCanUpdateDocument,
+  assertCanDeleteDocument,
+  assertCanReadSponsorship,
+  assertCanApproveSponsorship,
+  assertCanReadDisbursement,
+  assertCanTransferFromWallet,
+  // Types
+  type ResourceType,
+  type Action,
+  type AuthorizationContext,
+  type AuthorizationDecision,
+  // Re-exported from domain
+  AuthorizationError,
+} from './authorization'

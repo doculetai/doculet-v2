@@ -132,9 +132,9 @@ test.describe('Accessibility Compliance', () => {
     
     // Check for ARIA landmarks
     const main = page.locator('main, [role="main"]');
-    const nav = page.locator('nav, [role="navigation"]');
-    const banner = page.locator('header, [role="banner"]');
-    const contentinfo = page.locator('footer, [role="contentinfo"]');
+    const _nav = page.locator('nav, [role="navigation"]');
+    const _banner = page.locator('header, [role="banner"]');
+    const _contentinfo = page.locator('footer, [role="contentinfo"]');
     
     // Should have main content area
     const hasMain = await main.count() > 0;

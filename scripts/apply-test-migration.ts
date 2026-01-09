@@ -1,7 +1,8 @@
 #!/usr/bin/env tsx
+/* eslint-disable no-console */
 /**
  * Apply Test Tables Migration
- * 
+ *
  * Applies the test tables migration to the database
  */
 

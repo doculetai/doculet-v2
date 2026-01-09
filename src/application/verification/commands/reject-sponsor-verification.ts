@@ -9,6 +9,7 @@ import { BaseCommand, type ICommandHandler } from '@/application/shared/cqrs'
 import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
 import { Result } from '@/domain/shared/types'
 import { VerificationId } from '@/domain/verification/value-objects/verification-id'
+import { VerificationResult } from '@/domain/verification/value-objects/verification-result'
 import { UserId } from '@/domain/shared/value-objects/user-id'
 import type { IVerificationRepository } from '@/domain/verification/repositories'
 import type { ISponsorshipRepository } from '@/domain/sponsorship/repositories/sponsorship-repository'
@@ -101,7 +102,7 @@ export class RejectSponsorVerificationHandler
     )
 
     const hasActiveSponsorship = sponsorshipsResult.sponsorships.some(
-      (sponsorship) => sponsorship.studentId.value === verification.userId.value
+      (sponsorship) => sponsorship.studentId.value === verification.studentId.value
     )
 
     if (!hasActiveSponsorship) {
@@ -114,15 +115,12 @@ export class RejectSponsorVerificationHandler
     }
 
     // 6. Reject verification (domain operation)
-    const rejectResult = verification.reject(command.reason.trim())
-    if (!Result.isOk(rejectResult)) {
-      return Result.fail(
-        new ApplicationError(
-          AppErrorCodes.CONFLICT,
-          `Cannot reject verification: ${rejectResult.error.message}`
-        )
-      )
-    }
+    const verificationResult = VerificationResult.create({
+      isSuccess: false,
+      message: command.reason.trim() || 'Sponsor verification rejected',
+      verifiedAt: new Date(),
+    })
+    verification.fail(verificationResult)
 
     // 7. Save changes
     await this.verificationRepository.save(verification)

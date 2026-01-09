@@ -143,7 +143,7 @@ export function DashboardLayout({
   useEffect(() => {
     if (breadcrumbsRef.current !== breadcrumbs) {
       breadcrumbsRef.current = breadcrumbs
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Menu close is intentional side effect on navigation
+      // Menu close is intentional side effect on navigation
       setIsMobileMenuOpen(false)
     }
   }, [breadcrumbs])
@@ -324,7 +324,7 @@ function DarkModeToggle() {
     const savedTheme = localStorage.getItem('theme')
     const initialDark = savedTheme === 'dark' || (!savedTheme && prefersDark)
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Initial theme sync from localStorage
+    // Initial theme sync from localStorage (intentional setState in effect)
     setIsDark(initialDark)
     document.documentElement.classList.toggle('dark', initialDark)
   }, [])

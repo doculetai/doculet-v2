@@ -9,6 +9,7 @@ import { BaseCommand, type ICommandHandler } from '@/application/shared/cqrs'
 import { ApplicationError, AppErrorCodes } from '@/application/shared/errors'
 import { Result } from '@/domain/shared/types'
 import { VerificationId } from '@/domain/verification/value-objects/verification-id'
+import { VerificationResult } from '@/domain/verification/value-objects/verification-result'
 import { UserId } from '@/domain/shared/value-objects/user-id'
 import type { IVerificationRepository } from '@/domain/verification/repositories'
 import type { ISponsorshipRepository } from '@/domain/sponsorship/repositories/sponsorship-repository'
@@ -90,7 +91,7 @@ export class ApproveSponsorVerificationHandler
     )
 
     const hasActiveSponsorship = sponsorshipsResult.sponsorships.some(
-      (sponsorship) => sponsorship.studentId.value === verification.userId.value
+      (sponsorship) => sponsorship.studentId.value === verification.studentId.value
     )
 
     if (!hasActiveSponsorship) {
@@ -103,15 +104,12 @@ export class ApproveSponsorVerificationHandler
     }
 
     // 5. Complete verification (domain operation)
-    const completeResult = verification.complete()
-    if (!Result.isOk(completeResult)) {
-      return Result.fail(
-        new ApplicationError(
-          AppErrorCodes.CONFLICT,
-          `Cannot approve verification: ${completeResult.error.message}`
-        )
-      )
-    }
+    const verificationResult = VerificationResult.create({
+      isSuccess: true,
+      message: 'Sponsor verification approved',
+      verifiedAt: new Date(),
+    })
+    verification.complete(verificationResult)
 
     // 6. Save changes
     await this.verificationRepository.save(verification)

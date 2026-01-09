@@ -1,14 +1,11 @@
 
 import { BaseQuery, type IQueryHandler } from '@/application/shared/cqrs';
-import { ApplicationError, AppErrorCodes } from '@/application/shared/errors';
+import { ApplicationError } from '@/application/shared/errors';
 import { Result } from '@/domain/shared/types';
 import type {
   IApplicationRepository,
-  ApplicationFilterOptions,
-  ApplicationSortOptions,
 } from '@/domain/university/repositories/application-repository';
 import type { ApplicationSummaryDTO, PaginatedApplicationsDTO } from '../dto';
-import { mapApplicationToSummaryDTO } from './mappers';
 import type { ApplicationStatusType } from '@/domain/university/value-objects/application-status';
 
 export interface GetApplicationsFilters {
@@ -47,36 +44,48 @@ export class GetApplicationsHandler
   constructor(private readonly repository: IApplicationRepository) {}
 
   async execute(
-    query: GetApplicationsQuery
+    _query: GetApplicationsQuery
   ): Promise<Result<PaginatedApplicationsDTO, ApplicationError>> {
     const mockApplications: ApplicationSummaryDTO[] = [
       {
         id: 'app1',
         studentId: 'student1',
-        studentName: 'John Doe',
-        programId: 'prog1',
-        programName: 'Computer Science',
         universityId: 'uni1',
-        universityName: 'University of Lagos',
+        programId: 'prog1',
+        intake: {
+          season: 'fall',
+          year: 2024,
+          label: 'Fall 2024',
+          key: 'fall-2024',
+        },
         status: 'submitted',
         statusLabel: 'Submitted',
         statusColor: 'yellow',
+        documentCount: 3,
+        fundingProgress: 0,
+        submittedAt: new Date().toISOString(),
+        decidedAt: null,
         createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       },
       {
         id: 'app2',
         studentId: 'student2',
-        studentName: 'Jane Smith',
-        programId: 'prog2',
-        programName: 'Business Administration',
         universityId: 'uni1',
-        universityName: 'University of Lagos',
+        programId: 'prog2',
+        intake: {
+          season: 'spring',
+          year: 2024,
+          label: 'Spring 2024',
+          key: 'spring-2024',
+        },
         status: 'accepted',
         statusLabel: 'Accepted',
         statusColor: 'green',
+        documentCount: 5,
+        fundingProgress: 100,
+        submittedAt: new Date().toISOString(),
+        decidedAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       },
     ];
 
